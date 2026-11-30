@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 480" width="1280" height="480" role="img" aria-labelledby="t d">
+  <title id="t">llavRAG: retrieval that follows the evidence</title>
+  <desc id="d">llavRAG by LLav Lab, open source under Apache-2.0. Multi-hop search over your own documents, with every step an auditable llav decision. Three documents are linked by the evidence chain of one question: projects.txt (p 0.979), org-chart.docx (p 0.476) and travel-policy.md (p 0.879).</desc>
+  <style>
+    .serif { font-family: Georgia, 'Times New Roman', Times, serif; }
+    .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
+  </style>
+  <rect x="0.5" y="0.5" width="1279" height="479" rx="20" fill="#F6F5F1" stroke="#DAD7CE"/>
+  <text x="64" y="92" class="mono" font-size="19" letter-spacing="1" fill="#D43A12">LLav Lab · open source · Apache-2.0</text>
+  <text x="58" y="206" class="serif" font-size="112" letter-spacing="-2.5" fill="#141311">llavRAG</text>
+  <text x="64" y="274" class="serif" font-size="42" letter-spacing="-0.6" fill="#141311">Retrieval that follows</text>
+  <text x="64" y="326" class="serif" font-size="42" letter-spacing="-0.6" font-style="italic" fill="#D43A12">the evidence.</text>
+  <text x="64" y="388" class="sans" font-size="22" fill="#4A4845">Multi-hop search over your own documents,</text>
+  <text x="64" y="418" class="sans" font-size="22" fill="#4A4845">with every step an auditable llav decision.</text>
+  <path d="M 736 142 C 946 142, 860 260, 1060 260" fill="none" stroke="#D43A12" stroke-width="2.5"/>
+  <path d="M 1060 260 C 980 410, 970 418, 760 418" fill="none" stroke="#D43A12" stroke-width="2.5"/>
+  <rect x="616" y="50" width="292" height="168" rx="12" fill="#FFFFFF" stroke="#DAD7CE"/>
+  <text x="636" y="83" class="mono" font-size="16" fill="#4A4845">projects.txt</text>
+  <rect x="804" y="64" width="88" height="28" rx="14" fill="#FBE7DF"/>
+  <text x="848" y="83" class="mono" font-size="15" text-anchor="middle" fill="#D43A12">p 0.979</text>
+  <rect x="636" y="102" width="252" height="1" rx="0" fill="#ECEAE3"/>
+  <rect x="636" y="119" width="231.84" height="6" rx="3" fill="#ECEAE3"/>
+  <rect x="630" y="133" width="264" height="18" rx="4" fill="#FBE7DF"/>
+  <rect x="636" y="139" width="186.48" height="6" rx="3" fill="#D43A12"/>
+  <rect x="636" y="159" width="216.72" height="6" rx="3" fill="#ECEAE3"/>
+  <rect x="636" y="179" width="166.32000000000002" height="6" rx="3" fill="#ECEAE3"/>
+  <rect x="636" y="199" width="201.60000000000002" height="6" rx="3" fill="#ECEAE3"/>
+  <circle cx="616" cy="142" r="14" fill="#D43A12"/>
+  <text x="616" y="147" class="mono" font-size="15" font-weight="700" text-anchor="middle" fill="#FFFFFF">1</text>
+  <rect x="940" y="148" width="292" height="168" rx="12" fill="#FFFFFF" stroke="#DAD7CE"/>
+  <text x="960" y="181" class="mono" font-size="16" fill="#4A4845">org-chart.docx</text>
+  <rect x="1128" y="162" width="88" height="28" rx="14" fill="#FBE7DF"/>
+  <text x="1172" y="181" class="mono" font-size="15" text-anchor="middle" fill="#D43A12">p 0.476</text>
+  <rect x="960" y="200" width="252" height="1" rx="0" fill="#ECEAE3"/>
+  <rect x="960" y="217" width="231.84" height="6" rx="3" fill="#ECEAE3"/>
+  <rect x="960" y="237" width="186.48" height="6" rx="3" fill="#ECEAE3"/>
+  <rect x="954" y="251" width="264" height="18" rx="4" fill="#FBE7DF"/>
+  <rect x="960" y="257" width="216.72" height="6" rx="3" fill="#D43A12"/>
+  <rect x="960" y="277" width="166.32000000000002" height="6" rx="3" fill="#ECEAE3"/>
+  <rect x="960" y="297" width="201.60000000000002" height="6" rx="3" fill="#ECEAE3"/>
+  <circle cx="940" cy="260" r="14" fill="#D43A12"/>
+  <text x="940" y="265" class="mono" font-size="15" font-weight="700" text-anchor="middle" fill="#FFFFFF">2</text>
+  <rect x="640" y="286" width="292" height="168" rx="12" fill="#FFFFFF" stroke="#DAD7CE"/>
+  <text x="660" y="319" class="mono" font-size="16" fill="#4A4845">travel-policy.md</text>
+  <rect x="828" y="300" width="88" height="28" rx="14" fill="#FBE7DF"/>
+  <text x="872" y="319" class="mono" font-size="15" text-anchor="middle" fill="#D43A12">p 0.879</text>
+  <rect x="660" y="338" width="252" height="1" rx="0" fill="#ECEAE3"/>
+  <rect x="660" y="355" width="231.84" height="6" rx="3" fill="#ECEAE3"/>
+  <rect x="660" y="375" width="186.48" height="6" rx="3" fill="#ECEAE3"/>
+  <rect x="660" y="395" width="216.72" height="6" rx="3" fill="#ECEAE3"/>
+  <rect x="654" y="409" width="264" height="18" rx="4" fill="#FBE7DF"/>
+  <rect x="660" y="415" width="166.32000000000002" height="6" rx="3" fill="#D43A12"/>
+  <rect x="660" y="435" width="201.60000000000002" height="6" rx="3" fill="#ECEAE3"/>
+  <circle cx="640" cy="418" r="14" fill="#D43A12"/>
+  <text x="640" y="423" class="mono" font-size="15" font-weight="700" text-anchor="middle" fill="#FFFFFF">3</text>
+</svg>
