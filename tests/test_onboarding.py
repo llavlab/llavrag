@@ -302,7 +302,7 @@ def test_demo_shows_chain_and_live_one_pass_comparison(monkeypatch, capsys):
     chain = out[out.index("Evidence chain"):out.index("One search pass")]
     for f in ("projects.txt", "org-chart.docx", "travel-policy.md"):
         assert re.search(rf"[123]\. {re.escape(f)}\s+p=0\.\d{{3}}  ", chain), f
-    assert max(len(line) for line in out.splitlines() if not line.lstrip().startswith("{") and "/indexes/" not in line) <= 100
+    assert max(len(line) for line in out.splitlines() if not line.lstrip().startswith("{") and "/indexes/" not in line) <= 90
     assert "Tomas Lindqvist, director of the Engineering department" in chain
     assert "One pass found 2 of the 3 facts; llavRAG found all 3." in out
     one = out[out.index("One search pass"):]

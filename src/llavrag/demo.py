@@ -31,7 +31,7 @@ SHOWCASE = {
          "why": "names the team that runs Kestrel: Motion Control",
          "alone": "it does not say who approves travel"},
         {"file": "org-chart.docx", "contains": "led by director Tomas Lindqvist",
-         "why": "names Motion Control's director: Tomas Lindqvist (Engineering)",
+         "why": "names Motion Control's director: Tomas Lindqvist",
          "alone": "it never mentions Project Kestrel or travel"},
         {"file": "travel-policy.md", "contains": "International travel is approved by the director",
          "why": "says who approves: the director of the team's department",
@@ -39,7 +39,7 @@ SHOWCASE = {
     ],
     "answer": "Tomas Lindqvist, director of the Engineering department.",
 }
-WIDTH = 100
+WIDTH = 90
 
 
 def sample_dir() -> Path:
@@ -138,7 +138,7 @@ def main(a) -> int:
     w = lambda s="": print(s, flush=True)  # noqa: E731
     t_start = time.time()
     index_name = a.index or "demo"
-    w("llavRAG demo: a sample folder, and a question whose three facts sit in three different files.")
+    w("llavRAG demo: one question whose three facts sit in three files of a sample folder.")
     w()
 
     # 1. doctor
@@ -150,7 +150,7 @@ def main(a) -> int:
             if c["fix"]:
                 w(f"            -> {c['fix']}")
     mem = f", {rep['memory_gb']:.0f} GB" if rep.get("memory_gb") else ""
-    w(f"      {rep['verdict']}: {rep['chip']}{mem}, backend {rep['backend']}"
+    w(f"      {rep['verdict']}: {rep['chip']}{mem}, {rep['backend']}"
       + (f"; {rep['placement']}" if rep.get("placement") else ""))
     if not rep["ready"] and not getattr(a, "yes", False):
         w()
@@ -225,21 +225,21 @@ def main(a) -> int:
     w(f"Evidence chain: llavRAG's top {K} of {n_passages} passages, in the order the facts connect")
     for i, (f, pos) in enumerate(zip(facts, got), 1):
         if pos is None:
-            w(f"  {i}. {f['file']:<20} NOT in the top {K}: {f['why']}")
+            w(f"  {i}. {f['file']:<18} NOT in the top {K}: {f['why']}")
             continue
         r = res["results"][pos]
-        w(f"  {i}. {_name(r):<20} p={r['p']:.3f}  {f['why']}")
+        w(f"  {i}. {_name(r):<18} p={r['p']:.3f}  {f['why']}")
     for r in [r for i, r in enumerate(res["results"]) if i not in got]:
-        w(f"  -  {_label(r):<20} p={r['p']:.3f}  (rank {r['rank']}; not one of the three facts)")
+        w(f"  -  {_label(r):<18} p={r['p']:.3f}  (rank {r['rank']}; not one of the facts)")
     if all(x is not None for x in got):
         w(f"  => Answer, from these passages: {SHOWCASE['answer']}")
-        w("     (llavRAG returns the evidence with sources; you or your language model write the answer.)")
+        w("     (llavRAG finds the evidence; you or your language model write the answer.)")
     w()
 
     one = match_facts(top1, facts)
     n_l, n_1 = sum(x is not None for x in got), sum(x is not None for x in one)
-    w(f"One search pass on the same question, top {K} (round 0 of the same run: hybrid search + the same")
-    w("judge, each passage judged against the question alone):")
+    w(f"One search pass on the same question, top {K} (round 0 of the same run: hybrid search")
+    w("+ the same judge, each passage judged against the question alone):")
     for r in top1:
         hop = next((i + 1 for i in range(len(facts)) if one[i] == r["rank"] - 1), None)
         mark = f"fact {hop}" if hop else ""
