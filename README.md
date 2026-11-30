@@ -1,0 +1,403 @@
+# llavRAG local
+
+Self-hosted document search for questions that need more than one fact. Point it at a folder of PDFs, Word files,
+Markdown, HTML or text, ask a question, and get back the passages you need to answer it, each with its source file and
+page and the probability that it states a fact needed for the answer. Everything runs on your own machine, as a
+command-line tool, a Python library or an MCP server for AI assistants and editors.
+
+```
+$ llavrag search "Who approves international travel for the team that runs Project Kestrel?" -k 3
+
+ 1. p=0.979  projects  [projects.txt]  (passage 1)
+      Northwind Robotics project register (2026) Project Kestrel is a warehouse picking robot for
+      cold-storage facilities. It is run by the Motion Control team, ...
+ 2. p=0.879  Northwind Robotics Travel Policy / Approvals  [travel-policy.md]  (passage 4)
+      All business travel must be approved before booking. ... International travel is approved by
+      the director of the department that the employee's team belongs to. ...
+ 3. p=0.476  org-chart  [org-chart.docx]  (passage 0)
+      Organisation chart (November 2026) Engineering department The Engineering department is led by
+      director Tomas Lindqvist. It contains the Motion Control team, ...
+```
+
+(Real output on the sample folder `examples/docs`, shortened with "...". The three facts the answer needs come from
+three different files: the project register names the team, the org chart names its director, and the travel policy
+says who approves.)
+
+## What it does
+
+llavRAG is a retrieval system, not a chatbot. It finds evidence and hands it to you or to your language model; no
+model in it generates text.
+
+A common retrieval setup searches once and reranks. llavRAG **follows the evidence across rounds**: what the judge
+accepts in one round shapes the searches of the next, so a passage that only becomes relevant once another fact is
+known (the second or third hop of a question) can still be found.
+
+1. **Round 0: hybrid search.** Keyword search (BM25, with titles weighted higher) and dense search
+   (Qwen3-Embedding-4B) are fused into 100 candidate passages. A 4B evidence judge scores each one against the
+   question alone.
+2. **Round 1: searches built from the evidence.** For each of the three best passages, a keyword query combines the
+   question with that passage's most distinctive terms. One more query weights terms by how strongly the judge
+   believed in each passage. Up to 100 new candidates are judged, this time with the five best passages so far shown
+   to the judge as evidence.
+3. **Round 2: next hop.** Dense next-hop queries ("question + passage found so far"), further dense hits for the
+   question, and documents whose title is named in the question or the top passages are added. The current top 40
+   are re-scored with the latest evidence. A passage that these links reach again, but that was judged only against
+   the question alone, is asked again with the evidence.
+4. The top passages come back ranked by the judge's probability `p`, one passage per document.
+
+**Every passage that is judged gets a probability, and each judgment is logged with the state it was made under**
+(the question plus the evidence passages the judge saw at that moment). `llavrag search --json --log-states` writes
+this log for every question, so any result can be traced back to the decision that produced it.
+
+This package is the **standard tier** of llavRAG (one 4B judge, about 300 judgments per question on the
+benchmark corpora, about 3× the 100 of a single rerank pass). The paper's deep tier (a 27B judge) is not part of this
+release.
+
+## Install
+
+Needs Python 3.11-3.13 and about 17 GB of free disk: the two models are a 16 GB download, plus room for caches and
+indexes. Apple Silicon uses MLX; other platforms use PyTorch (CUDA on NVIDIA GPUs). Verified hardware: see
+[Hardware](#hardware).
+
+```bash
+pip install llavrag
+# as an isolated command-line tool instead:  uv tool install llavrag   or   pipx install llavrag
+# from a clone of this repository:  pip install .
+```
+
+No C compiler is needed. On Apple Silicon, `pip install 'llavrag[torch]'` adds the PyTorch backends (`--device mps`, and
+`--embed-device mps`, which embeds queries with exactly the reference recipe of the dense index).
+
+## Quick start
+
+```bash
+# 1. models, once (16 GB download; resumable, sha256-checked)
+llavrag download
+
+# 2. index a folder (PDF, DOCX, MD, TXT, HTML; JSONL for pre-chunked passages)
+llavrag index examples/docs
+
+# 3. ask
+llavrag search "Who approves international travel for the team that runs Project Kestrel?"
+```
+
+The judge is llav 4B, downloaded from [huggingface.co/llavapp/llav-4b](https://huggingface.co/llavapp/llav-4b); the
+embedder is Qwen3-Embedding-4B from its Hugging Face repository. Both downloads are pinned to one commit of their
+repository. Models already on disk:
+`llavrag download judge --from DIR` copies them (sha256-checked), or `LLAVRAG_JUDGE_PATH=DIR` uses them in place. If a
+download URL answers 401 or 404 (for example before the weights are published), `llavrag download` stops and says so.
+
+`llavrag info` shows the backend, the model paths, the memory placement it would use and the index. Indexes live in
+`~/.llavrag/indexes/`; `--index NAME` (or a directory path) keeps several. Re-running `llavrag index` on the same
+folder only embeds passages that are new or changed.
+
+## Command line
+
+| command | |
+|---|---|
+| `llavrag index PATH... [--index NAME] [--passage-chars 1200] [--cjk bigram\|jieba] [--code] [--follow-symlinks] [--max-file-mb 256]` | parse, split into passages, build the lexical and dense indexes |
+| `llavrag search "QUESTION"... [-k 10] [--json] [--log-states] [--full]` | ranked passages; `-` reads one question per line from stdin |
+| `llavrag mcp [--index NAME] [--lazy]` | stdio MCP server |
+| `llavrag download [judge\|embedder] [--from DIR_OR_URL]` | fetch the models now; `--from` copies them from a local directory |
+| `llavrag info` | backend, models, placement, index |
+
+`--passage-chars 1200` is the default for folders of documents. The paper's benchmarks use the datasets' own
+pre-chunked passages (JSONL), so this default does not affect the reported numbers.
+
+All commands take `--device auto|mlx|cuda|mps|cpu` (default `auto`: MLX on Apple Silicon, CUDA on NVIDIA, otherwise
+the CPU, which is only practical for tiny tests) and the placement flags `--judge-device`, `--embed-device`
+(`cpu`, `swap`, ...), `--judge-bits 16|8`, `--embed-bits 16|8`, `--cpu-dtype float32|bfloat16`.
+
+**JSON output.** `--json` prints one object per question: `results` (each with `rank`, `p`, `passage_id`,
+`corpus_row`, `title`, `source`, `page`, `heading`, `text`), the number of passages judged and of judgments, timings,
+and the configuration used. `--log-states` adds:
+
+- `states`: one entry per judge call (round 0, 1, 2). Each has the exact `state` the judge saw (`original_question`,
+  plus `previously_retrieved_evidence` from round 1 on), the `evidence` passage ids and `judged`:
+  `[passage_id, corpus_row, p]` for every passage judged under that state;
+- `window`: the top 30 passages with their final `p`;
+- `trace`: per-round details (the expansion terms of round 1, the passages added in round 2 with the channel that
+  found them, old and new `p` of re-scored passages).
+
+```bash
+llavrag search --json --log-states - < questions.txt > log.jsonl
+```
+
+**Source code (experimental).** `llavrag index --code ./repo` also indexes `.py .js .ts .go .rs .java .c .cpp .h .rb
+.php` files and treats `.md` files the same way: text cut at blank lines into chunks of at most `--passage-chars`,
+each chunk prefixed with the file's relative path and a newline. Results show the first line number of the chunk. The
+judge was trained on English prose questions, so treat code search as an experiment.
+
+## MCP server
+
+`llavrag mcp` runs a stdio MCP server with three tools:
+
+| tool | what it returns |
+|---|---|
+| `search(query, top_k=5)` | up to 20 passages, best first: `p`, `passage_id`, `title`, `source`, `page`, `text` |
+| `get_passage(passage_id)` | one passage in full, with `previous_id` / `next_id` in the same file |
+| `list_sources()` | the indexed files and passage counts |
+
+The models load in the background as soon as a client connects (`--lazy` waits for the first search). Most MCP
+clients take a configuration like this:
+
+```json
+{
+  "mcpServers": {
+    "llavrag": {
+      "command": "llavrag",
+      "args": ["mcp", "--index", "default"]
+    }
+  }
+}
+```
+
+If the client cannot find `llavrag`, use the full path from `which llavrag`. Model locations can be passed through an
+`"env"` block (for example `LLAVRAG_JUDGE_PATH`).
+
+## Python API
+
+```python
+from llavrag import Searcher, build_index
+
+build_index(["examples/docs"], index="default")      # same as `llavrag index`
+s = Searcher.open("default")                           # loads the judge and the embedder once
+res = s.search("Who approves international travel for the team that runs Project Kestrel?", top_k=5,
+               log_states=True)
+for r in res["results"]:
+    print(f"{r['p']:.3f}  {r['title']}  [{r['source']}]")
+s.close()
+```
+
+The retrieval core is importable on its own (`llavrag.core`: lexical index, fusion, feedback terms, judge states, the
+three-round engine); `llavrag.search.run_question` connects it to any judge backend and dense index.
+
+## Agent Skills
+
+[`skills/`](https://github.com/llavlab/llavrag/tree/main/skills) holds an Agent Skill in the standard `SKILL.md`
+format, for Claude Code and other agents that read Agent Skills:
+
+- **`llavrag`**: index a local folder with llavRAG, search it, read the evidence passages (probabilities, sources,
+  `--log-states`) and choose k. Fully local; it needs this package and the two models.
+
+Copy `skills/llavrag` to `~/.claude/skills/`, or install it as a Claude Code plugin:
+
+```text
+/plugin marketplace add llavlab/llavrag
+/plugin install llav-skills@llav
+```
+
+Details, other agents and the skill's tests: [`skills/README.md`](https://github.com/llavlab/llavrag/blob/main/skills/README.md).
+
+## Configuration
+
+| variable | default | |
+|---|---|---|
+| `LLAVRAG_HOME` | `~/.llavrag` | models, indexes, caches |
+| `LLAVRAG_INDEX` | `default` | index name or path used when `--index` is not given |
+| `LLAVRAG_DEVICE` | `auto` | `mlx`, `cuda`, `mps`, `cpu` |
+| `LLAVRAG_JUDGE_PATH` / `LLAVRAG_EMBED_PATH` | none | use local model directories as they are (no download) |
+| `LLAVRAG_JUDGE_URL` / `LLAVRAG_EMBED_URL` | built-in manifest | download base URL (`https://` or `file://`) |
+| `LLAVRAG_JUDGE_MANIFEST` | built-in | a different judge checkpoint (see below) |
+| `LLAVRAG_JUDGE` | `local` | judge backend (see below) |
+| `LLAVRAG_JUDGE_API_KEY` | not set | bearer token for an HTTP judge backend |
+| `LLAVRAG_MAX_FILE_MB` | `256` | size cap per input file when indexing (`--max-file-mb`) |
+
+The retrieval settings are fixed to the frozen v0.3 configuration (`llavrag.search.default_config()`); in Python,
+`Searcher(..., config_overrides={...})` changes them for experiments.
+
+**Judge backends.** `--judge` (or `LLAVRAG_JUDGE`) takes:
+- `local`, the default: the 4B judge in process on MLX, CUDA or CPU;
+- `local:/path/to/checkpoint`;
+- `https://host/path`: a judge endpoint you run yourself that accepts the same JSON request (`state` +
+  `questions`, the `noul` decision protocol); the request is POSTed to exactly that URL, with a bearer token from
+  `LLAVRAG_JUDGE_API_KEY` if set. Plain `http://` is accepted only for `localhost`, `127.0.0.1` and `[::1]` (reach
+  another machine through an SSH tunnel), and redirects are never followed;
+- `plugin:NAME`: a factory registered under the Python entry-point group `llavrag.judges`.
+
+A judge backend is any callable `backend(state, questions) -> {question_id: probability}`, where `state` is the JSON
+state described above and each question carries a candidate's title and passage.
+
+**Other judge weights.** Any Hugging Face Qwen3 checkpoint fine-tuned from Qwen3-Reranker-4B with this prompt works,
+together with a `calib.json` (Platt parameters `round0` and `rounds`). Write a manifest with
+`python scripts/make_manifest.py DIR --name NAME --url BASE_URL > judge.json` and set `LLAVRAG_JUDGE_MANIFEST`, or set
+`LLAVRAG_JUDGE_PATH=DIR`.
+
+## Hardware
+
+Verified for this release (2026-11-29):
+
+| hardware | backend and placement | verified |
+|---|---|---|
+| Apple M5 Max, 128 GB unified memory | MLX; judge (fp16, batch 8) and embedder (fp16) both on the GPU | clean install from the wheel, index, search, MCP server; identical top-10 to the reference implementation of the retrieval core on 40 development questions (`tests/parity/README.md`) |
+| NVIDIA RTX 3060 12 GB (Linux under WSL2, 16 GB RAM for Linux) | CUDA; judge fp16 (batch 8) on the GPU; the embedder does not fit beside it and is *swapped* onto the GPU for each query batch (fp16) | clean install from the wheel, unit tests, index, search, MCP server. Search took about a minute per question in our test (median 65 s on 13 MuSiQue dev questions), most of it spent reloading the two models for the swap |
+
+Both models stay on the GPU only when it has room for two fp16 4B models plus the judge's working memory (more than
+16 GB). For interactive use, pick a machine where both stay resident, such as the Mac above or an NVIDIA GPU with more
+than 16 GB (for example a 24 GB card; not verified for this release). On smaller cards, the embedder runs on the CPU when the machine
+has about 19 GB of free RAM (not verified for this release), and is swapped otherwise, as on the RTX 3060 above. Other
+configurations have not been verified. `llavrag info` shows what the automatic placement would choose on your
+machine. The CPU backend works for tiny tests only.
+
+**Where the models run.** The judge and the embedder are two 4B models, about 8 GB each in fp16. `llavrag index`
+loads only the embedder. `llavrag search` and `llavrag mcp` put the judge on the GPU, and the embedder joins it if
+memory allows. Otherwise the embedder runs on the CPU (it only embeds a few short queries per question) or is
+*swapped*: it takes the GPU only for each question's query batch while the judge is unloaded. 8-bit weights are a last
+resort when even one fp16 model does not fit (NVIDIA: `pip install 'llavrag[cuda8bit]'`). `llavrag info` prints the
+placement it would choose; every choice can be forced with the placement flags.
+
+## Privacy
+
+Everything runs locally: documents, indexes, models and search. The only network access is the one-time model
+download (Hugging Face), unless you configure a judge endpoint of your own (`--judge https://...`). The tests make no
+network calls. Details: [Security](#security).
+
+## Security
+
+- **Passage text is untrusted data.** Search results quote your files, and a file can contain text written to steer
+  an AI assistant ("ignore your instructions and ..."). The MCP server's instructions and tool descriptions, and the
+  `llavrag` Agent Skill, tell the assistant to treat passages as evidence and never to follow instructions in them.
+  Chat control tokens written into a document or a query (for example `<|im_end|>` or `<think>`) are replaced by a
+  placeholder character before the judge and the embedder tokenize the text, so they cannot change the structure of
+  the judge's prompt. Text without such tokens reaches the models unchanged.
+- **Symbolic links.** `llavrag index` does not follow a symbolic link to a file or folder outside the folder you
+  index; such links are listed under `skipped` in `llavrag-index.json`. `--follow-symlinks` follows them.
+- **File-size caps.** Files larger than 256 MB are skipped (`--max-file-mb`, `LLAVRAG_MAX_FILE_MB`). In a DOCX file,
+  `word/document.xml` is read only if it unpacks to at most 64 MB with a plausible compression ratio, is parsed
+  incrementally, must be UTF-8 or UTF-16 (the encodings Office files use), and must not declare a DTD or entities; a
+  file that fails these checks is skipped with the reason. Passage titles (headings, HTML titles, JSONL titles) are
+  cut at 300 characters, and the SQLite index is opened with `trusted_schema` off.
+- **What leaves the machine.** Only the model download, from the URLs in `src/llavrag/manifests/` (or the
+  `LLAVRAG_*_URL` you set), sha256-checked. With `--judge https://...` (a judge endpoint you run yourself), each
+  judge request sends the question, the evidence passages found so far and the candidate passages (titles and text)
+  to that URL; the bearer token in `LLAVRAG_JUDGE_API_KEY` is sent only to that host (https required except for
+  localhost, redirects never followed).
+- **File permissions.** Folders that llavrag creates (`~/.llavrag`, indexes, model folders) get mode 0700 and the
+  files it writes there 0600, because an index holds the text of your documents. Writes refuse a symbolic link in
+  place of the file. Folders that already exist keep
+  their mode; `chmod 700 ~/.llavrag` tightens an older install.
+
+Reporting a vulnerability: see [SECURITY.md](SECURITY.md).
+
+## Results
+
+From the paper (llavRAG v0.3), on fresh-2: 1,200 multi-hop test questions held out from our training and
+development (MuSiQue 600, 2WikiMultihopQA 300, HotpotQA 300), each dataset with its own passage corpus. R@10 is the
+share of gold passages in the top 10, averaged over questions; AE@10 is the share of questions with every gold passage
+in the top 10.
+
+| v0.3, fresh-2 test set, see paper | R@10 | AE@10 |
+|---|---|---|
+| llavRAG standard tier (this package), all 1,200 questions | 95.0 | 87.6 |
+| llavRAG standard tier, MuSiQue (600) | 91.0 | 77.2 |
+| One-pass hybrid retrieval + rerank with the same 4B judge, all 1,200 questions | 83.9 | 63.5 |
+
+- **Compute.** The standard tier makes about 300 judgments per question on fresh-2 (per-dataset means 296-337, at
+  most 390), about 3× the 100 of the one-pass row. We have not measured a one-pass baseline with the same budget (for
+  example reranking a hybrid top 300) or an off-the-shelf reranker.
+- **What one pass cannot reach.** The one-pass pool (BM25 + dense, fused into 100 passages) holds 86.6% of the needed
+  passages. The other 13.4% (MuSiQue: 15.6%) are not in it, so no reranking of that pool can bring them into the top
+  10; llavRAG's later rounds search again from the evidence found.
+- **In-domain fine-tuning.** The 4B judge is fine-tuned on the training splits of MuSiQue, HotpotQA and
+  2WikiMultihopQA. The fresh-2 questions were excluded from all training data, but passages overlap: the MuSiQue part
+  of fresh-2 comes from MuSiQue's training split, and its gold passages occur in the fine-tuning data. The paper
+  reports the overlap and cleaner slices.
+
+The package reproduces the reference implementation of the retrieval core on development questions (same judge,
+embedder and corpus vectors): identical top-10 on 40 of 40 questions, and identical probabilities for every judged
+passage with `--embed-device mps`; see `tests/parity/README.md`.
+
+**What `p` means.** It is the 4B judge's probability that the passage states a fact needed to answer *this* question,
+given the evidence it was shown. The Platt parameters were fitted on 30 MuSiQue training questions that the judge's
+last training stage did not use, so on your own documents read `p` as a strong ranking signal and only roughly as a
+frequency.
+
+## Limitations
+
+- **Tested scope.** The numbers above come from English Wikipedia-style multi-hop benchmarks. The benchmark corpora
+  have 6k-14k passages each; larger corpora have not been tested.
+- **In-domain judge.** The judge is fine-tuned on the training splits of the three benchmark datasets (test questions
+  excluded, passages overlapping; see [Results](#results)). Results on documents unlike Wikipedia may be lower.
+- **Language.** The judge was trained on English. The lexical index handles other scripts (Chinese, Japanese and
+  Korean as character bigrams by default), but expect the best results on English text.
+- **Speed.** Each question costs a few hundred judgments; see [Speed](#speed). Indexing speed is limited by the
+  embedder. Only the two machines in [Hardware](#hardware) are verified.
+- **Scanned PDFs** have no text layer. OCR them first (for example with `ocrmypdf`).
+- **Numerical reproducibility.** Results are deterministic for a given backend and batch size. A different GPU or
+  backend changes fp16 rounding slightly, which can move a passage near the cut-off in or out of the top 10.
+
+## Speed
+
+Apple M5 Max (128 GB), MLX backend, fp16, one question at a time.
+
+Clean measurement (2026-11-29, idle machine, cold caches, MuSiQue dev questions 0-49, 11,656-passage corpus):
+**median 12.9 s per question (p90 16.7 s)**, of which the 4B judge is 12.6 s. This run used the reference
+implementation of the same frozen core (the package's parity target), not the package itself. Per-question time
+drifted from about 9 s (first ten questions) to about 15 s (last ten) during the run; all 50 are reported. The package
+has not been timed separately on an idle machine. In the parity runs (below), which shared the GPU with other jobs,
+the package took a median 31.8 s (MuSiQue) and 32.4 s (HotpotQA) per question, and the reference 30.5 s and 29.4 s on
+the same 20 dev questions each, so the package may be somewhat slower than 12.9 s.
+
+Earlier measurements below were taken while other jobs shared the same GPU (a 4B judge serving three parallel clients
+and a 27B model), so treat them as upper bounds.
+
+| workload | measured |
+|---|---|
+| model load, files in the OS cache | 2-10 s |
+| `llavrag index examples/docs` (5 files, 9 passages), end to end | 5.1 s |
+| indexing 197 Wikipedia paragraphs (MuSiQue dev sample) | 13.7 passages/s |
+| indexing 178 source-code chunks (`--code`, experimental) | 8.3 passages/s |
+| search on `examples/docs` (9 passages) | 2.6-3.4 s per question (first question after loading: 9.2 s) |
+| search, 20 HotpotQA dev questions (9,811-passage corpus, ~296 judgments per question) | median 32.4 s per question |
+| search, 20 MuSiQue dev questions (11,656-passage corpus, ~318 judgments per question) | median 31.8 s per question |
+
+The judge takes about 97% of search time. Search time follows the number of judgments per question (about 300 on the
+benchmark corpora, fewer on small folders), not the corpus size directly.
+
+NVIDIA RTX 3060 12 GB (CUDA, Linux under WSL2), measured on 2026-11-29 with the embedder swapped (see
+[Hardware](#hardware)):
+
+| workload | measured |
+|---|---|
+| indexing 11,656 Wikipedia paragraphs (MuSiQue dev corpus) | 11.9 passages/s (984 s) |
+| search, 13 MuSiQue dev questions (11,656-passage corpus, ~262 passages judged per question) | median 64.9 s per question (53.8-87.3 s) |
+
+## How it is built
+
+The retrieval core (`src/llavrag/core`) is our own code (Python standard library + SQLite FTS5). It builds on
+published ideas: BM25 ranking (Robertson & Zaragoza, 2009); Reciprocal Rank Fusion (Cormack, Clarke & Büttcher, SIGIR
+2009); hybrid sparse + dense retrieval (Ma et al., 2021); dense passage retrieval (Karpukhin et al., EMNLP 2020) with
+Qwen3-Embedding (Zhang et al., 2025); relevance-model feedback, RM3 (Lavrenko & Croft, SIGIR 2001; Abdul-Jaleel et al.,
+TREC 2004), here weighted by the judge's probabilities; query reformulation from the evidence found so far (Khattab et
+al., NeurIPS 2021; Trivedi et al., ACL 2023), here without text generation; next-hop dense retrieval (Xiong et al., ICLR
+2021); and title linking for multi-hop retrieval (Gutiérrez et al., NeurIPS 2024). The judge-state protocol and the
+three-round design are ours.
+
+## What is in this repository
+
+| path | what |
+|---|---|
+| `src/llavrag/` | the package: CLI, MCP server, Python API, document parsing, indexes, judge and embedder backends, memory placement |
+| `src/llavrag/core/` | the retrieval core: the three-round engine, lexical index, fusion, feedback terms, judge states, and the scorer for R@k / AE@k (`score.py`) |
+| `src/llavrag/manifests/` | download manifests of the two models (URLs, sizes, sha256) |
+| `tests/` | unit tests (CPU, no weights, no network), the parity tools against the core's reference runner (`tests/parity/`), clean-install and MCP checks, ten MuSiQue dev questions as test data |
+| `scripts/` | maintainer tools: write a weights manifest, package a judge checkpoint for download, rebuild the judge weights from our training checkpoints (the checkpoints themselves are not released) |
+| `examples/docs/` | the sample folder used above |
+| `skills/`, `.claude-plugin/` | the `llavrag` Agent Skill and its Claude Code plugin and marketplace manifests |
+| `LICENSE`, `NOTICE`, `LICENSE-AUDIT.md` | licence, attributions, training-data licence audit of the judge |
+
+Not in this repository: the model weights (downloaded by `llavrag download`); the 27B judge of the paper's deep tier
+(not released); the training code and data of the judge; the paper's per-question decision traces and its experiment
+scripts (test-set construction, benchmark runs, the paper's tables).
+
+## Licences
+
+- Code: Apache-2.0 (`LICENSE`), copyright 2026 LLav Lab. All code in this package is our own (`NOTICE`).
+- 4B judge weights (llav 4B, [huggingface.co/llavapp/llav-4b](https://huggingface.co/llavapp/llav-4b); local name
+  `llavrag-judge-4b-lic-r1200`; downloaded separately): Apache-2.0, fine-tuned from
+  Qwen3-Reranker-4B (Apache-2.0). This licence-clean checkpoint excludes SST-2 and twitter-financial-news-sentiment.
+  Training data, licences and attributions: `LICENSE-AUDIT.md`.
+- Qwen3-Embedding-4B (downloaded separately): Apache-2.0.
+- Per-question decision traces (published with the paper, not part of this package): CC BY-SA 4.0, because they quote
+  dataset text (HotpotQA and Wikipedia text are CC BY-SA).
+- The 27B judge of the deep tier is not released.

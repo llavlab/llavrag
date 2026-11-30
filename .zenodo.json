@@ -1,0 +1,23 @@
+{
+ "title": "llavRAG local: self-hosted multi-hop document search",
+ "upload_type": "software",
+ "description": "<p>llavRAG local: self-hosted multi-hop document search with decision models. Point it at a folder of documents, ask a question, and get the passages needed to answer it, each with the probability that it states a fact needed for the answer. It runs the standard tier of llavRAG: three retrieval rounds (BM25 + dense retrieval) that follow the evidence found so far, with a 4B evidence judge scoring every candidate, on Apple Silicon or an NVIDIA GPU, as a command-line tool, a Python library and an MCP server. No model generates text.</p><p>Code: Apache-2.0, copyright 2026 LLav Lab. The 4B judge weights are downloaded separately (Apache-2.0); the 27B judge of the deep tier is not released.</p>",
+ "creators": [
+  {
+   "name": "Sing, Mengyi",
+   "affiliation": "LLav Lab"
+  }
+ ],
+ "license": "apache-2.0",
+ "access_right": "open",
+ "keywords": [
+  "retrieval-augmented generation",
+  "multi-hop retrieval",
+  "decision models",
+  "MCP",
+  "local inference"
+ ],
+ "related_identifiers": [],
+ "notes": "Copyright 2026 LLav Lab.",
+ "version": "0.3.0"
+}

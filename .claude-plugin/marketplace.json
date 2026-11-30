@@ -1,0 +1,15 @@
+{
+  "name": "llav",
+  "owner": {
+    "name": "LLav Lab",
+    "url": "https://llav.app"
+  },
+  "description": "llav Agent Skills: llavRAG local evidence search",
+  "plugins": [
+    {
+      "name": "llav-skills",
+      "source": "./skills",
+      "description": "Agent Skill for llavRAG (local evidence search over a folder of documents)"
+    }
+  ]
+}

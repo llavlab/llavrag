@@ -1,0 +1,7 @@
+Northwind Robotics project register (2026)
+
+Project Kestrel is a warehouse picking robot for cold-storage facilities. It is run by the Motion Control team, and its first customer pilot takes place in Rotterdam in March 2027.
+
+Project Heron is a fleet-management dashboard. It is run by the Cloud Services team and replaces the 2023 Lighthouse tool.
+
+Project Osprey is an autonomous floor-cleaning platform. It is run by the Field Robotics team. Osprey's battery supplier is Voltaic Cells Ltd.

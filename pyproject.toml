@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "llavrag"
+version = "0.3.0"
+description = "llavRAG local: self-hosted multi-hop document search. A 4B evidence judge scores every candidate over three evidence-conditioned retrieval rounds (BM25 + dense). CLI, Python API and MCP server"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "LLav Lab" }]
+keywords = ["rag", "retrieval", "mcp", "bm25", "dense-retrieval", "multi-hop", "mlx"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Topic :: Text Processing :: Indexing",
+]
+dependencies = [
+  "numpy>=1.26",
+  "transformers>=5.10,<6",
+  "safetensors>=0.4",
+  # documents + MCP
+  "pypdf>=6.21.4",
+  "mcp>=1.30,!=2.0.*,!=2.1.*,<3",
+  # Apple Silicon: MLX; elsewhere: PyTorch (CUDA wheels on Linux, CPU otherwise)
+  "mlx>=0.29.4; sys_platform == 'darwin' and platform_machine == 'arm64'",
+  "mlx-lm>=0.28; sys_platform == 'darwin' and platform_machine == 'arm64'",
+  "torch>=2.13; sys_platform != 'darwin' or platform_machine != 'arm64'",
+  "accelerate>=0.30; sys_platform != 'darwin' or platform_machine != 'arm64'",  # device_map loading on CUDA
+]
+
+[project.urls]
+Homepage = "https://llav.app"
+Repository = "https://github.com/llavlab/llavrag"
+Changelog = "https://github.com/llavlab/llavrag/blob/main/CHANGELOG.md"
+Model = "https://huggingface.co/llavapp/llav-4b"
+
+[project.optional-dependencies]
+torch = ["torch>=2.13", "accelerate>=0.30"]  # Apple Silicon: add PyTorch (mps / cpu backends, reference-identical embedder)
+cuda8bit = ["bitsandbytes>=0.45"]            # NVIDIA cards with < 12 GB: 8-bit judge
+cjk = ["jieba==0.42.1"]                      # `llavrag index --cjk jieba`: word tokens for Chinese text (default: bigrams)
+dev = ["pytest>=8"]
+
+[project.scripts]
+llavrag = "llavrag.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/llavrag"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src/llavrag", "/README.md", "/CHANGELOG.md", "/SECURITY.md", "/LICENSE", "/NOTICE", "/LICENSE-AUDIT.md", "/scripts", "/tests", "/examples", "/pyproject.toml"]
+exclude = ["__pycache__", "*.pyc"]

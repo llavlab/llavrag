@@ -1,0 +1,22 @@
+{
+  "name": "llav-skills",
+  "displayName": "llav Skills",
+  "version": "0.3.0",
+  "description": "Agent Skill for llavRAG: local evidence search over a folder of documents",
+  "author": {
+    "name": "LLav Lab",
+    "url": "https://llav.app"
+  },
+  "homepage": "https://llav.app",
+  "repository": "https://github.com/llavlab/llavrag",
+  "license": "Apache-2.0",
+  "keywords": [
+    "rag",
+    "retrieval",
+    "agent-skill",
+    "mcp"
+  ],
+  "skills": [
+    "./llavrag"
+  ]
+}
