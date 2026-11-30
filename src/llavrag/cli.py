@@ -1,4 +1,4 @@
-"""llavrag command line: index / search / mcp / download / info."""
+"""llavrag command line: demo / doctor / index / search / pilot / mcp / download / info."""
 from __future__ import annotations
 
 import argparse
@@ -66,8 +66,28 @@ def _print_results(res, full: bool, width: int = 100):
             text = text[:360].rsplit(" ", 1)[0] + " ..."
         print(textwrap.indent(textwrap.fill(text, width - 6), "      "))
     sec = res["seconds"]
+    tier = " (one search pass: round 0 only)" if res.get("tier") == "one-pass" else ""
     print(f"\n{res['judged_passages']} passages judged ({res['judgments']} judgments) in {res['wall_s']:.1f}s; "
-          f"judge {sec['judge']:.1f}s, dense {sec['dense']:.1f}s")
+          f"judge {sec['judge']:.1f}s, dense {sec['dense']:.1f}s{tier}")
+
+
+def _where(r) -> str:
+    where = Path(r["source"]).name if r.get("source") else "?"
+    if r.get("page"):
+        where += f" p.{r['page']}"
+    return where
+
+
+def _print_one_pass(res):
+    """`--compare`: the round-0 ranking of the same run, marked against llavRAG's results."""
+    mine = {r["passage_id"] for r in res["results"]}
+    print(f"\nOne search pass (round 0 of the same run: the same judge, question alone), top {len(res['one_pass'])}:")
+    for r in res["one_pass"]:
+        print(f"{r['rank']:>2}. p={r['p']:.3f}  {r['title']}  [{_where(r)}]" + ("" if r["passage_id"] in mine else
+                                                                             "   (not in llavRAG's list)"))
+    gone = [r for r in res["results"] if r["passage_id"] not in {x["passage_id"] for x in res["one_pass"]}]
+    for r in gone:
+        print(f"    llavRAG adds: rank {r['rank']}, p={r['p']:.3f}  {r['title']}  [{_where(r)}]")
 
 
 def cmd_search(a):
@@ -82,12 +102,19 @@ def cmd_search(a):
                  cpu_dtype=a.cpu_dtype)
     try:
         for q in questions:
-            res = s.search(q, log_states=a.log_states)
+            if a.one_pass:
+                res = s.one_pass(q)
+            elif a.compare:
+                res = s.compare(q, log_states=a.log_states)
+            else:
+                res = s.search(q, log_states=a.log_states)
             if a.json:
                 print(json.dumps(res, ensure_ascii=False))
                 sys.stdout.flush()
             else:
                 _print_results(res, a.full)
+                if a.compare:
+                    _print_one_pass(res)
     finally:
         s.close()
 
@@ -102,8 +129,9 @@ def cmd_download(a):
     kinds = ("judge", "embedder") if a.what == "all" else (a.what,)
     if a.source and len(kinds) != 1:
         raise SystemExit("--from needs one model: llavrag download judge|embedder --from DIR_OR_URL")
+    progress = weights.Progress(0 if a.source else sum(weights.missing_bytes(k) for k in kinds))
     for k in kinds:
-        print(k, weights.ensure(k, source=a.source))
+        print(k, weights.ensure(k, source=a.source, progress=progress))
 
 
 def cmd_info(a):
@@ -147,10 +175,49 @@ def cmd_info(a):
         print(f"index: {idx} (not built)")
 
 
+def cmd_pilot(a):
+    from .pilot import main as pilot_main
+    raise SystemExit(pilot_main(a))
+
+
+def cmd_doctor(a):
+    from .doctor import main as doctor_main
+    raise SystemExit(doctor_main(a))
+
+
+def cmd_demo(a):
+    from .demo import main as demo_main
+    raise SystemExit(demo_main(a))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="llavrag", description="Self-hosted multi-hop retrieval with an evidence judge.")
     p.add_argument("--version", action="version", version=f"llavrag {__import__('llavrag').__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
+    pdemo = sub.add_parser("demo", help="first run: check the machine, get the models, index the sample folder and "
+                                        "answer a three-hop question (one search pass vs llavRAG, live)")
+    _common(pdemo)
+    pdemo.set_defaults(index="demo")
+    pdemo.add_argument("--yes", "-y", action="store_true", help="continue even if `llavrag doctor` reports a problem")
+    pdemo.add_argument("--verbose", action="store_true", help="show indexing and model-loading logs")
+    pdemo.set_defaults(func=cmd_demo)
+    ppil = sub.add_parser("pilot", help="score your own questions: one search pass vs llavRAG, against the files each "
+                                         "answer needs (JSONL: {\"question\": ..., \"expect\": [file, ...]})")
+    ppil.add_argument("questions", help="JSONL file, one {\"question\": str, \"expect\": [file names]} per line")
+    _common(ppil)
+    ppil.add_argument("-k", "--top-k", type=int, default=5, help="passages per question to look in (default 5)")
+    ppil.add_argument("--json", action="store_true", help="print the report as one JSON object")
+    ppil.add_argument("--chains", type=int, default=2, help="evidence chains to print for the biggest wins (default 2)")
+    ppil.add_argument("--embed-device", default=None)
+    _judges(ppil)
+    _placement(ppil)
+    ppil.set_defaults(func=cmd_pilot)
+    pdoc = sub.add_parser("doctor", help="check this machine: Python, backend, memory, disk, models, network; "
+                                         "verdict and expected time per question")
+    pdoc.add_argument("--device", default=None, help="auto | mlx | cuda | mps | cpu (default: $LLAVRAG_DEVICE or auto)")
+    pdoc.add_argument("--json", action="store_true", help="print the report as one JSON object")
+    pdoc.add_argument("--offline", action="store_true", help="skip the huggingface.co checks")
+    pdoc.set_defaults(func=cmd_doctor)
     pi = sub.add_parser("index", help="index a folder (PDF, DOCX, MD, TXT, HTML; JSONL passages)")
     pi.add_argument("paths", nargs="+")
     _common(pi)
@@ -179,6 +246,13 @@ def main(argv=None):
     ps.add_argument("--judge-batch", type=int, default=None, help="sequences per judge forward pass (default 8)")
     ps.add_argument("--log-states", action="store_true",
                     help="with --json: add every judge state with the passages judged under it and their probabilities")
+    mode = ps.add_mutually_exclusive_group()
+    mode.add_argument("--one-pass", action="store_true",
+                      help="baseline: round 0 only (hybrid search scored by the same judge against the question alone, "
+                           "as in search-once-and-rerank); about a third of the judge calls")
+    mode.add_argument("--compare", action="store_true",
+                      help="full search plus the round-0 ranking of the same run (JSON: 'one_pass'): one pass vs "
+                           "llavRAG from one run")
     _judges(ps)
     _placement(ps)
     ps.set_defaults(func=cmd_search)

@@ -28,6 +28,15 @@ llav Decision Models" (llavRAG v0.3).
   weights from a local directory instead. If a download URL answers 401/403/404 (for example before the weights are
   published), `llavrag download` stops with a message naming the URL and the local-copy options.
 - `--json --log-states`: every judge state, with the passages judged under it and their probabilities.
+- **First run**: `llavrag doctor` (Python, OS and chip, backend, memory and model placement, free disk, models,
+  huggingface.co; a verdict, the fixes and the expected time per question from the verified hardware; `--json`) and
+  `llavrag demo` (doctor, the model download if needed, the bundled sample folder indexed, a three-hop question with
+  its evidence chain and a live comparison of one search pass with llavRAG, then the next steps). The sample folder
+  ships in the wheel (`llavrag/examples/docs`). `llavrag download` shows an ETA per file and for all models.
+- **Measure it on your own documents**: `llavrag search --one-pass` (round 0 only: hybrid search scored by the same
+  judge against the question alone), `llavrag search --compare` (the full search plus the round-0 ranking of the same
+  run) and `llavrag pilot QUESTIONS.jsonl` (questions with the files each answer needs: one pass vs llavRAG, counts,
+  evidence chains of the biggest wins). The retrieval core and the full search are unchanged.
 - Pluggable judge backends (`local`, `local:DIR`, `https://` for a judge endpoint you run yourself, `plugin:NAME`).
 - `llavrag index --code` (experimental): source code indexed as text; chunk text = relative path + newline + chunk.
 - Backends: MLX (Apple Silicon), CUDA, MPS and CPU; automatic placement of the judge and the embedder by free memory.

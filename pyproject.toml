@@ -50,6 +50,9 @@ llavrag = "llavrag.cli:main"
 [tool.hatch.build.targets.wheel]
 packages = ["src/llavrag"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"examples/docs" = "llavrag/examples/docs"   # the sample folder of `llavrag demo` (one copy in the repository)
+
 [tool.hatch.build.targets.sdist]
 include = ["/src/llavrag", "/README.md", "/CHANGELOG.md", "/SECURITY.md", "/LICENSE", "/NOTICE", "/LICENSE-AUDIT.md", "/scripts", "/tests", "/examples", "/pyproject.toml"]
 exclude = ["__pycache__", "*.pyc"]

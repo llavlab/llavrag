@@ -41,7 +41,28 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def _fetch(url: str, dest: Path, size: int | None, quiet: bool):
+class Progress:
+    """Bytes to fetch across one run (several files, both models), for the overall ETA on the progress line."""
+
+    def __init__(self, total: int = 0):
+        self.total, self.done, self.t0 = int(total), 0, time.time()
+
+    def eta(self) -> float | None:
+        dt = time.time() - self.t0
+        if self.done <= 0 or dt <= 0 or self.total <= self.done:
+            return None
+        return (self.total - self.done) / (self.done / dt)
+
+
+def _hms(seconds: float | None) -> str:
+    if seconds is None:
+        return "?"
+    seconds = int(seconds + 0.5)
+    return f"{seconds // 3600}h{seconds % 3600 // 60:02d}m" if seconds >= 3600 else (
+        f"{seconds // 60}m{seconds % 60:02d}s" if seconds >= 60 else f"{seconds}s")
+
+
+def _fetch(url: str, dest: Path, size: int | None, quiet: bool, progress: Progress | None = None):
     part = dest.with_name(dest.name + ".part")
     if url.startswith("file://"):
         src = Path(urllib.request.url2pathname(url[7:]))
@@ -58,16 +79,22 @@ def _fetch(url: str, dest: Path, size: int | None, quiet: bool):
         if mode == "wb":
             have = 0
         total = size or (have + int(r.headers.get("Content-Length") or 0))
-        t, last = time.time(), 0.0
+        start, t, last = have, time.time(), 0.0
         with config.open_private(part, mode) as f:
             while block := r.read(1 << 22):
                 f.write(block)
                 have += len(block)
+                if progress is not None:
+                    progress.done += len(block)
                 if not quiet and time.time() - last > 2:
                     last = time.time()
-                    rate = have / max(last - t, 1e-6) / 1e6
-                    print(f"\r  {dest.name}: {have / 1e9:.2f}/{(total or 0) / 1e9:.2f} GB ({rate:.0f} MB/s)",
-                          end="", file=sys.stderr, flush=True)
+                    rate = (have - start) / max(last - t, 1e-6)
+                    eta = (total - have) / rate if total and rate > 0 else None
+                    line = (f"\r  {dest.name}: {have / 1e9:.2f}/{(total or 0) / 1e9:.2f} GB ({rate / 1e6:.0f} MB/s, "
+                            f"ETA {_hms(eta)}")
+                    if progress is not None and progress.total > total:
+                        line += f"; all models {_hms(progress.eta())}"
+                    print(line + ")   ", end="", file=sys.stderr, flush=True)
     if not quiet:
         print(file=sys.stderr)
     part.rename(dest)
@@ -97,9 +124,27 @@ def _not_available(kind: str, m: dict, url: str, err: Exception) -> SystemExit:
                       + _local_copy_hint(kind, m["name"]))
 
 
-def ensure(kind: str, quiet: bool = False, source: str | None = None) -> Path:
+def missing_bytes(kind: str) -> int:
+    """Bytes still to download for `kind` (0 when present or used in place); a resumed .part counts as fetched."""
+    if os.environ.get(f"LLAVRAG_{KINDS[kind]}_PATH"):
+        return 0
+    m = manifest(kind)
+    target = config.models_dir() / m["name"]
+    if (target / ".complete").exists():
+        return 0
+    left = 0
+    for f in m["files"]:
+        dest, part, size = target / f["path"], target / (f["path"] + ".part"), f.get("size", 0)
+        if dest.exists() and dest.stat().st_size == size:
+            continue
+        left += max(size - (part.stat().st_size if part.exists() else 0), 0)
+    return left
+
+
+def ensure(kind: str, quiet: bool = False, source: str | None = None, progress: Progress | None = None) -> Path:
     """Directory holding the weights for `kind` ('judge' or 'embedder'); downloads missing files first.
-    source: a local directory or base URL to fetch from instead of the manifest URL (sha256 still checked)."""
+    source: a local directory or base URL to fetch from instead of the manifest URL (sha256 still checked).
+    progress: shared byte counter for an overall ETA across several calls (both models)."""
     local = os.environ.get(f"LLAVRAG_{KINDS[kind]}_PATH")
     if local and not source:
         path = Path(local).expanduser()
@@ -131,7 +176,7 @@ def ensure(kind: str, quiet: bool = False, source: str | None = None) -> Path:
             continue
         url = base.rstrip("/") + "/" + f["path"]
         try:
-            _fetch(url, dest, f.get("size"), quiet)
+            _fetch(url, dest, f.get("size"), quiet, progress)
         except (urllib.error.URLError, TimeoutError, FileNotFoundError) as e:  # HTTPError is a URLError
             if not quiet:
                 print(file=sys.stderr)

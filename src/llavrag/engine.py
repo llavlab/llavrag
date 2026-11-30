@@ -93,6 +93,23 @@ class Searcher:
         cfg = self.cfg if not top_k or top_k == self.cfg.top_k else replace(self.cfg, top_k=int(top_k))
         return run_question(self.index, self.judge, self.dense, question.strip(), cfg, log_states=log_states)
 
+    def one_pass(self, question: str, top_k: int | None = None) -> dict:
+        """Round 0 only (one search pass scored by the same judge against the question alone); llavrag.onepass."""
+        from .onepass import run_one_pass
+        self.open_index()
+        cfg = self.cfg if not top_k or top_k == self.cfg.top_k else replace(self.cfg, top_k=int(top_k))
+        return run_one_pass(self.index, self.judge, self.dense, question.strip(), cfg)
+
+    def compare(self, question: str, top_k: int | None = None, log_states: bool = False) -> dict:
+        """A full search plus, under "one_pass", the round-0 ranking of the same run (one pass vs llavRAG, one run)."""
+        from .onepass import from_full_run
+        res = self.search(question, top_k=top_k, log_states=True)
+        res["one_pass"] = from_full_run(res, self.index, top_k or self.cfg.top_k)
+        if not log_states:
+            for key in ("states", "window", "trace"):
+                res.pop(key, None)
+        return res
+
     def close(self):
         if self.judge is not None and callable(getattr(self.judge, "close", None)):
             self.judge.close()

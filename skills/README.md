@@ -47,7 +47,8 @@ add the body of `SKILL.md` to the agent's instructions file and keep the `script
 
 ## Setup
 
-`pip install llavrag`, then `llavrag download` once (a 16 GB download). Nothing leaves the machine unless you point
+`uv tool install llavrag` (or `pip install llavrag` with Python 3.11-3.13), `llavrag doctor` to check the machine,
+then `llavrag demo` or `llavrag download` once (a 16 GB download). Nothing leaves the machine unless you point
 `--judge` at a judge endpoint of your own. Search takes about 13 s per question (median) on an Apple M5 Max, measured
 with the reference implementation of the same core, not the package (see the llavRAG README, "Hardware and speed"), and about a
 minute on an NVIDIA RTX 3060 12 GB; see `llavrag/SKILL.md` section 8.

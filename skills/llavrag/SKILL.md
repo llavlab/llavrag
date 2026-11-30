@@ -20,10 +20,14 @@ answer (read that file) or when the question needs the web.
 ## 1. Install (once)
 
 ```bash
-llavrag --version || pip install llavrag   # Python 3.11-3.13; or: uv tool install llavrag / pipx install llavrag
+llavrag --version || uv tool install llavrag   # Python 3.11-3.13 (uv picks one); or: pipx install --python python3.12 llavrag
+llavrag doctor                             # ready or not, what to fix, expected time per question on this hardware
 llavrag download                           # 16 GB, once: 4B judge + Qwen3-Embedding-4B (resumable, sha256-checked)
 llavrag info                               # backend, model paths, memory placement, index status
 ```
+
+`llavrag demo` does the first run in one command (doctor, download, index a bundled sample folder, a three-hop
+question with a live one-pass vs llavRAG comparison); show its output to the user when they are trying llavRAG out.
 
 - Ask the user before starting the 16 GB download. If it stops with "not available ... HTTP 401/404", the weights are
   not published at that URL yet: tell the user and use a local copy (next point).
@@ -57,6 +61,11 @@ llavrag search --index mydocs -k 5 --json "Who approves international travel for
   (median, measured with the reference implementation of the same core) on an Apple M5 Max with both models on the
   GPU, and about a minute (median 65 s) on a 12 GB RTX 3060, where the embedder is swapped. Other hardware is not
   verified. Use a generous timeout; run big batches in the background.
+- Does it help on these documents? `llavrag search --compare` adds the one-search-pass ranking (round 0 of the same
+  run: hybrid search scored by the same judge against the question alone) to the output, and `llavrag pilot FILE.jsonl
+  --index mydocs` scores questions with known source files (`{"question": ..., "expect": ["a.pdf", "b.docx"]}` per
+  line, written before searching): questions with every needed file in the top 5, one pass vs llavRAG, and evidence
+  chains of the biggest wins. Report the result honestly, also when one pass is as good.
 - Compact view for your context window:
   `llavrag search --index mydocs -k 5 --json "QUESTION" | python3 ${CLAUDE_SKILL_DIR}/scripts/summarize.py`
   (rank, p, source, page and an excerpt; options `--chars 600`, `--min-p 0.2`, `--states`).
