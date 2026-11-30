@@ -7,7 +7,8 @@ phrase counts (for files split into several passages). Every question is
 searched once; from that run come both sides of the comparison:
   one pass   round 0: hybrid search scored by the same judge against the question alone (search once, then rerank);
   llavRAG    the full search, which follows the evidence over three rounds.
-A question counts as answered when every expected file is among the top k passages (default 5). The report gives the
+A question counts as answered when every expected source (a file, or a passage of it) is among the top k passages
+(default 5). The report gives the
 counts for both sides, a row per question and the evidence chains of the biggest wins. Fully local: nothing leaves the
 machine."""
 from __future__ import annotations
@@ -130,10 +131,11 @@ def render(rep: dict, index_name: str, chains: int = 2, out=None) -> None:
           f"{mark} {q}")
     w()
     n = s["questions"]
-    w(f"Every needed file in the top {k}:  one pass {s['all_found']['one_pass']} of {n} questions, "
-      f"llavRAG {s['all_found']['llavrag']} of {n}")
+    head1, head2 = f"Every needed source in the top {k}:", "Needed sources found:"
+    width = max(len(head1), len(head2)) + 2
+    w(f"{head1:<{width}}one pass {s['all_found']['one_pass']} of {n} questions, llavRAG {s['all_found']['llavrag']} of {n}")
     f = s["files_found"]
-    w(f"Needed files found:            one pass {f['one_pass']} of {f['needed']}, llavRAG {f['llavrag']} of {f['needed']}")
+    w(f"{head2:<{width}}one pass {f['one_pass']} of {f['needed']}, llavRAG {f['llavrag']} of {f['needed']}")
     w(f"llavRAG found more on {len(s['wins'])} question(s), fewer on {len(s['losses'])}"
       + (f" (+ = {', '.join(map(str, s['wins']))}" if s["wins"] else "")
       + (f"; - = {', '.join(map(str, s['losses']))}" if s["losses"] else "") + (")" if s["wins"] else ""))

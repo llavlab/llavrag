@@ -457,7 +457,7 @@ def test_pilot_scores_own_questions(tmp_path, monkeypatch, capsys):
     assert e.value.code == 0
     out = capsys.readouterr().out
     assert re.search(r"^\s+1\s+2/3\s+3/3\s+\+ Who approves", out, re.M)
-    assert "Every needed file in the top 3:  one pass 0 of 5 questions, llavRAG 1 of 5" in out
+    assert "Every needed source in the top 3:  one pass 0 of 5 questions, llavRAG 1 of 5" in out
     assert "llavRAG found more on 2 question(s), fewer on 0 (+ = 1, 3)" in out
     assert "Win 1: Who approves" in out and "org-chart.docx: llavRAG rank" in out
     assert re.search(r"one pass: p=0\.030, rank \d, outside its top 3", out)

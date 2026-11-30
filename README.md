@@ -30,8 +30,9 @@ and editors, or an Agent Skill.
 ## Get started in minutes
 
 The first run takes about 6 minutes on a fast connection, almost all of it the one-time 16 GB model download. We
-measured it on an Apple M5 Max (128 GB) with a 55 MB/s connection: install 21 s, model download about 5 minutes,
-`llavrag demo` 8 s. At 10 MB/s the download alone takes about 27 minutes. After the first run, the demo takes seconds.
+measured it on an Apple M5 Max (128 GB) with a 55 MB/s connection: install 3-21 s, model download about 5 minutes,
+`llavrag demo` 8-12 s. At 10 MB/s the download alone takes about 27 minutes. After the first run, the demo takes
+seconds.
 
 ### Install with your agent (recommended)
 
@@ -59,8 +60,9 @@ local (https://github.com/llavlab/llavrag). Go step by step and show me the impo
 6. Optional, about 10 minutes: a pilot on my own documents. Read the folder yourself and write 10 questions whose
    answers need facts from two or more different files, each with the files that hold those facts. Save them, before
    running any search, to pilot.jsonl (outside the documents folder), one
-   {"question": "...", "expect": ["file1", "file2"]} per line. Run `llavrag pilot pilot.jsonl --index mydocs`. Show
-   me its table (questions with every needed file in the top 5: one search pass vs llavRAG) and the evidence chains of
+   {"question": "...", "expect": ["file1", "file2"]} per line; for a file with several sections, name the section with
+   {"file": "file2", "contains": "a short phrase from it"}. Run `llavrag pilot pilot.jsonl --index mydocs`. Show
+   me its table (questions with every needed source in the top 5: one search pass vs llavRAG) and the evidence chains of
    the two biggest wins, then give me a plain-language verdict, including an honest one if llavRAG does not help on
    these documents.
 
@@ -149,15 +151,16 @@ For a file with several sections, an expected item can name the passage too:
 `{"file": "team-directory.md", "contains": "Warehouse team"}`.
 
 Each question is searched once, and both sides come from that run: one search pass (round 0) and llavRAG following the
-evidence. The report counts the questions with every needed file in the top 5 for each side, gives a row per question
+evidence. The report counts the questions with every needed source in the top 5 for each side, gives a row per question
 and prints the evidence chains of the biggest wins. If one pass already finds everything on your documents, the report
 shows that too, which is worth knowing. Example report, on a 12-file folder of a fictional company that we wrote for
-testing (not from the benchmark data; 10 questions, about 2.4 s each on an Apple M5 Max):
+testing (not from the benchmark data; 10 questions, expected passages named with `contains` where a file has several
+sections; about 2.5 s per question on an Apple M5 Max):
 
 ```text
-Every needed file in the top 5:  one pass 6 of 10 questions, llavRAG 8 of 10
-Needed files found:            one pass 22 of 29, llavRAG 27 of 29
-llavRAG found more on 4 question(s), fewer on 1 (+ = 1, 4, 5, 6; - = 3)
+Every needed source in the top 5:  one pass 4 of 10 questions, llavRAG 7 of 10
+Needed sources found:              one pass 19 of 29, llavRAG 25 of 29
+llavRAG found more on 5 question(s), fewer on 0 (+ = 1, 2, 4, 5, 6)
 ```
 
 For single questions, `llavrag search --compare` prints both rankings and

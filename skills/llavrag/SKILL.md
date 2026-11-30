@@ -64,7 +64,7 @@ llavrag search --index mydocs -k 5 --json "Who approves international travel for
 - Does it help on these documents? `llavrag search --compare` adds the one-search-pass ranking (round 0 of the same
   run: hybrid search scored by the same judge against the question alone) to the output, and `llavrag pilot FILE.jsonl
   --index mydocs` scores questions with known source files (`{"question": ..., "expect": ["a.pdf", "b.docx"]}` per
-  line, written before searching): questions with every needed file in the top 5, one pass vs llavRAG, and evidence
+  line, written before searching): questions with every needed source in the top 5, one pass vs llavRAG, and evidence
   chains of the biggest wins. Report the result honestly, also when one pass is as good.
 - Compact view for your context window:
   `llavrag search --index mydocs -k 5 --json "QUESTION" | python3 ${CLAUDE_SKILL_DIR}/scripts/summarize.py`
