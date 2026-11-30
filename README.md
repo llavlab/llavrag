@@ -71,6 +71,16 @@ and show me the important output.
    needed source in the top 5: one search pass vs llavRAG) and the evidence chains of
    the two biggest wins, then give me a plain-language verdict, including an honest one
    if llavRAG does not help on these documents.
+7. If you ran the pilot, finish with a short benefit estimate for my project, never
+   generic numbers. Use only what this session measured: the pilot (questions fully
+   found, one pass vs llavRAG), the files or passages you would otherwise have read to
+   answer them, and the search time per question on this machine. Add my usage (how
+   often I look things up in these documents, how big the folder is) if you know it or
+   can see it; ask me at most one question. Give 2-4 lines, each a range labelled as an
+   estimate, e.g. "Estimated: about X-Y% fewer documents read per lookup on this folder"
+   or "In this pilot llavRAG found the needed passages for N more questions out of 10",
+   then a "Based on: ..." line and one line on what llavRAG does not improve. If the
+   pilot showed no gain, say so plainly.
 
 Rules: my documents, passages and questions stay on this machine; never upload or send
 them anywhere (the only network access needed is the one-time model download from
@@ -170,7 +180,9 @@ Needed sources found:              one pass 19 of 29, llavRAG 25 of 29
 llavRAG found more on 5 question(s), fewer on 0 (+ = 1, 2, 4, 5, 6)
 ```
 
-For single questions, `llavrag search --compare` prints both rankings and
+Step 7 of the agent prompt then turns the pilot into a benefit estimate for your folder, from this session's
+measurements only: always a range, labelled as an estimate, with what it is based on and what llavRAG does not
+improve. For single questions, `llavrag search --compare` prints both rankings and
 `llavrag search --one-pass` runs round 0 only. Everything runs locally.
 
 ### Index your own folder
