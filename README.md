@@ -326,8 +326,10 @@ in the top 10.
   of fresh-2 comes from MuSiQue's training split: 597 of its 600 questions have a gold passage in the fine-tuning
   data. The paper's overlap analyses are inconclusive, and MuSiQue-f2 is not independent of the judge's training data.
 - **Compute.** The standard tier makes about 318 judgments per question on fresh-2 (per-dataset means 296-337, at
-  most 390), about 3× the 100 of the one-pass row. We have not measured a one-pass baseline with the same budget (for
-  example reranking a hybrid top 300), an off-the-shelf reranker, or the base Qwen3-Reranker-4B in the same loop.
+  most 390), about 3× the 100 of the one-pass row. Spending the same budget on one pass does not close the gap: one pass over a
+  single hybrid pool of the same size reaches R@10 79.4 on MuSiQue-f2 (standard tier 91.0) and 79.3 on
+  2WikiMultihopQA-f2, and the same loop with the untuned base Qwen3-Reranker-4B as judge reaches 77.3 on MuSiQue-f2
+  (paper, Table 9). We have not compared other off-the-shelf rerankers.
 - **What one pass cannot reach.** The one-pass pool (BM25 + dense, fused into 100 passages) holds on average 89.1% of
   a question's needed passages (MuSiQue 86.1%, 2WikiMultihopQA 85.0%); the rest are not in it, so no reranking of that
   pool can bring them into the top 10. llavRAG's later rounds search again from the evidence found; all judged pools
