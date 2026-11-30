@@ -178,9 +178,12 @@ def test_estimate_comes_from_the_verified_rows(dev, chip, mode, gpu, total, veri
     from llavrag.doctor import estimate
     e = estimate(dev, chip, mode, gpu, total)
     assert e["verified"] is verified and needle in e["text"]
-    readme = (ROOT / "README.md").read_text()
-    for num in re.findall(r"\d+\.\d+ s", e["basis"]):   # every number quoted is in the README table or speed doc
-        assert num in readme or num in (ROOT / "docs" / "hardware-and-speed.md").read_text(), num
+    known = (ROOT / "README.md").read_text()
+    speed_doc = ROOT / "docs" / "hardware-and-speed.md"      # in the repository, not in the sdist
+    if speed_doc.exists():
+        known += speed_doc.read_text()
+    for num in re.findall(r"\d+\.\d+ s", e["basis"]):   # every number quoted is in the README or the speed doc
+        assert num in known or not speed_doc.exists(), num
 
 
 # ------------------------------------------------------------------------------------------------- download ETA
