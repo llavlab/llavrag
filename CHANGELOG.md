@@ -4,8 +4,8 @@ All notable changes to llavRAG local. Dates are in UTC+8.
 
 ## [0.3.0] - unreleased
 
-First public release, together with the paper "Retrieval as Evidence-Conditioned Decisions: llavRAG with Cascaded
-llav Decision Models" (llavRAG v0.3).
+First public release, together with the paper "llavRAG: Evidence-Conditioned Multi-Hop Retrieval with an Open 4B
+Decision Model" (llavRAG v0.3.1, DOI 10.5281/zenodo.24687037).
 
 ### Added
 - `llavrag index | search | mcp | download | info`, a stdio MCP server (`search`, `get_passage`, `list_sources`) and a

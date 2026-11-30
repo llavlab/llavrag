@@ -30,6 +30,8 @@ Data
   skills/tests/data/search-log-states.jsonl is llavrag output on the sample folder examples/docs (written by LLav Lab).
   tests/data/musique-dev10 contains MuSiQue development questions 0-9 and their paragraphs (CC BY 4.0, Trivedi et al.
   2022; paragraph text from Wikipedia, CC BY-SA). See tests/data/README.md.
-  Per-question decision traces (published with the paper, not part of this source distribution) are licensed
-  CC BY-SA 4.0, not Apache-2.0, because they quote dataset text: HotpotQA (CC BY-SA 4.0), Wikipedia (CC BY-SA),
-  MuSiQue (CC BY 4.0), 2WikiMultihopQA (Apache-2.0).
+  Full per-question decision traces are not part of this source distribution and have not been released; if
+  released, they will be licensed CC BY-SA 4.0, not Apache-2.0, because they quote dataset text: HotpotQA
+  (CC BY-SA 4.0), Wikipedia (CC BY-SA), MuSiQue (CC BY 4.0), 2WikiMultihopQA (Apache-2.0). The fresh-2 data record
+  published with the paper (question and gold-passage identifiers and per-question rankings, no text) is licensed
+  CC BY 4.0.

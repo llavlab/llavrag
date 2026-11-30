@@ -6,7 +6,7 @@
   <a href="https://github.com/llavlab/llavrag/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-D43A12?style=flat-square" alt="License: Apache-2.0"></a>
   <a href="https://github.com/llavlab/llavrag/blob/main/pyproject.toml"><img src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-141311?style=flat-square" alt="Python 3.11, 3.12, 3.13"></a>
   <a href="https://huggingface.co/llavapp/llav-4b"><img src="https://img.shields.io/badge/model-llav%204B-141311?style=flat-square" alt="Model: llav 4B on Hugging Face"></a>
-  <a href="https://llav.app/llavrag#paper"><img src="https://img.shields.io/badge/paper-llavRAG%20v0.3-141311?style=flat-square" alt="Paper: llavRAG v0.3"></a>
+  <a href="https://llav.app/llavrag#paper"><img src="https://img.shields.io/badge/paper-llavRAG%20v0.3.1-141311?style=flat-square" alt="Paper: llavRAG v0.3.1"></a>
 </p>
 
 <p align="center"><b>Self-hosted document search for questions that need more than one fact.</b></p>
@@ -254,12 +254,13 @@ Many questions need facts from more than one document, and the later facts can o
 known. A common retrieval setup searches once and reranks. A reranker can only reorder what that first search found:
 a passage that only becomes relevant once another fact is known (the second or third hop of a question) is usually not
 in the pool, and no reranking can bring it back. On the paper's test set, the one-pass pool (BM25 + dense, fused into
-100 passages) holds 86.6% of the needed passages; the other 13.4% (MuSiQue: 15.6%) are not in it.
+100 passages) holds on average 89.1% of a question's needed passages (MuSiQue 86.1%, 2WikiMultihopQA 85.0%); the rest
+are not in it.
 
 llavRAG **follows the evidence across rounds**: what the judge accepts in one round shapes the searches of the next.
 
-- **Finds multi-hop evidence.** R@10 95.0 on 1,200 held-out multi-hop test questions, against 83.9 for one-pass hybrid
-  retrieval reranked by the same judge, with about 3× the judgments. The judge is fine-tuned in-domain; see
+- **Finds multi-hop evidence.** R@10 95.0 on fresh-2, 1,200 multi-hop test questions that none of our runs or training
+  files had used, against 83.9 for one-pass hybrid retrieval reranked by the same judge, with about 3× the judgments. The judge is fine-tuned in-domain; see
   [Results](https://github.com/llavlab/llavrag#results) for the caveats.
 - **A probability for every passage.** Each result carries `p`, the 4B judge's probability that it states a fact needed
   to answer this question.
@@ -309,8 +310,8 @@ et al., NeurIPS 2024). The judge-state protocol and the three-round design are o
 
 ## Results
 
-From the paper (llavRAG v0.3), on fresh-2: 1,200 multi-hop test questions held out from our training and
-development (MuSiQue 600, 2WikiMultihopQA 300, HotpotQA 300), each dataset with its own passage corpus. R@10 is the
+From the paper (llavRAG v0.3.1), on fresh-2: 1,200 multi-hop test questions that none of our runs or training files
+had used (MuSiQue 600, 2WikiMultihopQA 300, HotpotQA 300), each dataset with its own passage corpus. R@10 is the
 share of gold passages in the top 10, averaged over questions; AE@10 is the share of questions with every gold passage
 in the top 10.
 
@@ -322,19 +323,21 @@ in the top 10.
 
 - **In-domain fine-tuning.** The 4B judge is fine-tuned on the training splits of MuSiQue, HotpotQA and
   2WikiMultihopQA. The fresh-2 questions were excluded from all training data, but passages overlap: the MuSiQue part
-  of fresh-2 comes from MuSiQue's training split, and its gold passages occur in the fine-tuning data. The paper
-  reports the overlap and cleaner slices.
+  of fresh-2 comes from MuSiQue's training split: 597 of its 600 questions have a gold passage in the fine-tuning
+  data. The paper's overlap analyses are inconclusive, and MuSiQue-f2 is not independent of the judge's training data.
 - **Compute.** The standard tier makes about 318 judgments per question on fresh-2 (per-dataset means 296-337, at
   most 390), about 3× the 100 of the one-pass row. We have not measured a one-pass baseline with the same budget (for
-  example reranking a hybrid top 300) or an off-the-shelf reranker.
-- **What one pass cannot reach.** The one-pass pool (BM25 + dense, fused into 100 passages) holds 86.6% of the needed
-  passages. The other 13.4% (MuSiQue: 15.6%) are not in it, so no reranking of that pool can bring them into the top
-  10; llavRAG's later rounds search again from the evidence found.
+  example reranking a hybrid top 300), an off-the-shelf reranker, or the base Qwen3-Reranker-4B in the same loop.
+- **What one pass cannot reach.** The one-pass pool (BM25 + dense, fused into 100 passages) holds on average 89.1% of
+  a question's needed passages (MuSiQue 86.1%, 2WikiMultihopQA 85.0%); the rest are not in it, so no reranking of that
+  pool can bring them into the top 10. llavRAG's later rounds search again from the evidence found; all judged pools
+  together hold 98.5% (MuSiQue 97.2%).
 
 The package reproduces the reference implementation of the retrieval core on development questions (same judge,
 embedder and corpus vectors): identical top-10 on 40 of 40 questions, and identical probabilities for every judged
 passage with `--embed-device mps`; see
-[`tests/parity/README.md`](https://github.com/llavlab/llavrag/blob/main/tests/parity/README.md).
+[`tests/parity/README.md`](https://github.com/llavlab/llavrag/blob/main/tests/parity/README.md). The paper's numbers
+were produced with that reference implementation of the same frozen core.
 
 **What `p` means.** It is the 4B judge's probability that the passage states a fact needed to answer *this* question,
 given the evidence it was shown. The Platt parameters were fitted on 30 MuSiQue training questions that the judge's
@@ -350,7 +353,7 @@ usable on its own.
 | | what it is | status |
 |---|---|---|
 | [**llav**](https://github.com/llavlab/llav) | Decision models. Every question gets a probability, so software acts only when it is confident. The open llav 4B is llavRAG's evidence judge. | llav 4B: open weights on [Hugging Face](https://huggingface.co/llavapp/llav-4b), Apache-2.0. llav Pro, our larger decision model as a managed service: coming soon |
-| **llavRAG** | Open-source evidence retrieval that follows the evidence over rounds, with every step a llav decision you can audit, on your own machine. | this repository, Apache-2.0 |
+| **llavRAG** | Open-source evidence retrieval that follows the evidence over rounds, in which every relevance judgment is a llav decision you can audit, on your own machine. | this repository, Apache-2.0 |
 | **llav-memory** | Open-source long-term memory for agents. It remembers each user, updates and forgets, truly deletes on request, and runs locally. | Coming soon in December |
 | **llachat** | The personal agent we are building on llav, llavRAG and llav-memory. | invite-only test, [llachat.com](https://llachat.com) |
 
@@ -617,8 +620,10 @@ vulnerability reporting, or llachat.co@gmail.com).
 | `LICENSE`, `NOTICE`, `LICENSE-AUDIT.md` | licence, attributions, training-data licence audit of the judge |
 
 Not in this repository: the model weights (downloaded by `llavrag download`); the 27B judge of the paper's deep tier
-(not released); the training code and data of the judge; the paper's per-question decision traces and its experiment
-scripts (test-set construction, benchmark runs, the paper's tables).
+(not released); the training code and data of the judge; the paper's experiment scripts (test-set construction,
+benchmark runs, the paper's tables) and its full per-question decision traces (planned, no date set). The fresh-2
+question and gold-passage lists and per-question rankings are published with the paper as a Zenodo data record
+(CC BY 4.0).
 
 ## Citation
 
@@ -626,11 +631,12 @@ If you use llavRAG or llav 4B, please cite the paper:
 
 ```bibtex
 @misc{sing2026llavrag,
-  title  = {Retrieval as Evidence-Conditioned Decisions: llavRAG with Cascaded llav Decision Models},
+  title  = {llavRAG: Evidence-Conditioned Multi-Hop Retrieval with an Open 4B Decision Model},
   author = {Sing, Mengyi},
   year   = {2026},
-  note   = {LLav Lab. Preprint},
-  url    = {https://llav.app/llavrag#paper}
+  note   = {LLav Lab. Preprint v0.3.1},
+  doi    = {10.5281/zenodo.24687037},
+  url    = {https://doi.org/10.5281/zenodo.24687037}
 }
 ```
 
@@ -643,8 +649,11 @@ If you use llavRAG or llav 4B, please cite the paper:
   This licence-clean checkpoint excludes SST-2 and twitter-financial-news-sentiment. Training data, licences and
   attributions: [`LICENSE-AUDIT.md`](https://github.com/llavlab/llavrag/blob/main/LICENSE-AUDIT.md).
 - Qwen3-Embedding-4B (downloaded separately): Apache-2.0.
-- Per-question decision traces (published with the paper, not part of this package): CC BY-SA 4.0, because they quote
-  dataset text (HotpotQA and Wikipedia text are CC BY-SA).
+- fresh-2 data record (published with the paper on Zenodo,
+  [DOI 10.5281/zenodo.24687039](https://doi.org/10.5281/zenodo.24687039), not part of this package): identifiers and
+  per-question rankings, no text; CC BY 4.0.
+- Full per-question decision traces: not yet released (planned, no date set); if released, CC BY-SA 4.0, because they
+  quote dataset text.
 - The 27B judge of the deep tier is not released.
 
 ## Contact

@@ -28,10 +28,10 @@ commercial use.
 
 The model card and the README state which checkpoint `llavrag download` fetches.
 
-**Per-question decision traces** are published with the paper and are not part of this package. They quote the
-datasets' question and passage text: MuSiQue (CC BY 4.0), HotpotQA (CC BY-SA 4.0), 2WikiMultihopQA (Apache-2.0) and
-Wikipedia (CC BY-SA). Copying that text redistributes the data, so the traces are released under **CC BY-SA 4.0**,
-with the dataset attributions, and not under Apache-2.0.
+**Full per-question decision traces** are not part of this package and have not been released; if released, they
+will be licensed **CC BY-SA 4.0**, not Apache-2.0, because they quote dataset text: HotpotQA (CC BY-SA 4.0), Wikipedia
+(CC BY-SA), MuSiQue (CC BY 4.0), 2WikiMultihopQA (Apache-2.0). The fresh-2 data record published with the paper
+(question and gold-passage identifiers and per-question rankings, no text) is licensed **CC BY 4.0**.
 
 ## Training lineage of the judge
 
@@ -43,7 +43,7 @@ with the dataset attributions, and not under Apache-2.0.
 | s3 general | LoRA r16, 1,000 steps | general decision mix (sources below; the licence-clean checkpoint drops SST-2 and the financial tweets); a validation split of the same sources chose the step |
 | s4 calibration | Platt scaling used while generating states | MuSiQue train q700-749 (held out from training) |
 | s5 states | on-policy expansion-loop states produced by the s3 judge itself | MuSiQue train q0-699, gold `is_supporting` labels |
-| s6 rounds | LoRA, 1,200 steps | 2,099 groups / 253,969 items from s5 |
+| s6 rounds | LoRA, 1,200 steps | 2,099 groups / 253,969 items from s5 (training: 1,949 groups, questions 0-649; validation: 150 groups, questions 650-699, used for checkpoint selection and the Platt fit) |
 | s7/s8 | checkpoint choice (600 vs 1,200) and the shipped `calib.json` | MuSiQue train q650-699 / q650-679 (held out) |
 
 - **Labels.** Labels are dataset gold or come from our own programmatic pipeline. No label comes from an external or hosted model.
@@ -102,8 +102,9 @@ The licence-clean checkpoint drops SST-2 and the financial tweets: 127,683 inste
 > et al. 2019); FEVER (CC BY-SA 3.0, Thorne et al. 2018); Civil Comments and Jigsaw Unintended Bias (CC0); CLINC150
 > (CC BY 3.0, Larson et al. 2019); Banking77 (CC BY 4.0, Casanueva et al. 2020). Labels are dataset gold only; no
 > model-generated labels. This licence-clean checkpoint does not use SST-2 or twitter-financial-news-sentiment (an
-> earlier internal research checkpoint used both in its general stage). Per-question decision traces released with the
-> paper: CC BY-SA 4.0.
+> earlier internal research checkpoint used both in its general stage). fresh-2 data record released with the paper
+> (identifiers and scores, no text): CC BY 4.0; full per-question decision traces are not yet released (CC BY-SA 4.0 if
+> released).
 
 ## How this was checked
 
