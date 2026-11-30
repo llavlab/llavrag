@@ -139,7 +139,7 @@ frequency.
 ## Part of the lla ecosystem
 
 llavRAG is one of the open building blocks of the **lla ecosystem** from [LLav Lab](https://github.com/llavlab).
-llachat is the entry point; llav, llavRAG and llav-memory are the open building blocks it is made of, and each is
+llachat is the entry point; llav, llavRAG and llav-memory are the open building blocks we are building it on, and each is
 usable on its own.
 
 | | what it is | status |
@@ -147,7 +147,7 @@ usable on its own.
 | [**llav**](https://github.com/llavlab/llav) | Decision models. Every question gets a probability, so software acts only when it is confident. The open llav 4B is llavRAG's evidence judge. | llav 4B: open weights on [Hugging Face](https://huggingface.co/llavapp/llav-4b), Apache-2.0. llav Pro, our larger decision model as a managed service: coming soon |
 | **llavRAG** | Open-source evidence retrieval that follows the evidence over rounds, with every step a llav decision you can audit, on your own machine. | this repository, Apache-2.0 |
 | **llav-memory** | Open-source long-term memory for agents. It remembers each user, updates and forgets, truly deletes on request, and runs locally. | Coming soon in December |
-| **llachat** | The personal agent built on all three. | invite-only test, [llachat.com](https://llachat.com) |
+| **llachat** | The personal agent we are building on llav, llavRAG and llav-memory. | invite-only test, [llachat.com](https://llachat.com) |
 
 More at [llav.app](https://llav.app) and [github.com/llavlab](https://github.com/llavlab).
 
