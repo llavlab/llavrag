@@ -20,7 +20,7 @@ answer (read that file) or when the question needs the web.
 ## 1. Install (once)
 
 ```bash
-llavrag --version || uv tool install llavrag   # Python 3.11-3.13 (uv picks one); or: pipx install --python python3.12 llavrag
+llavrag --version || uv tool install --python 3.12 llavrag   # or: pipx install --python python3.12 llavrag
 llavrag doctor                             # ready or not, what to fix, expected time per question on this hardware
 llavrag download                           # 16 GB, once: 4B judge + Qwen3-Embedding-4B (resumable, sha256-checked)
 llavrag info                               # backend, model paths, memory placement, index status

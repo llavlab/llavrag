@@ -4,7 +4,7 @@ An Agent Skill in the standard `SKILL.md` format, for Claude Code and other agen
 
 | skill | what it teaches the agent | needs |
 |---|---|---|
-| [`llavrag/`](llavrag/SKILL.md) | index a local folder of documents with llavRAG, search it, read the evidence passages (probabilities, sources, `--log-states`), choose k; fully local | Python 3.11-3.13, `pip install llavrag`, about 17 GB of disk (the two models are a 16 GB download); an Apple Silicon Mac or an NVIDIA GPU (verified: M5 Max 128 GB, RTX 3060 12 GB) |
+| [`llavrag/`](llavrag/SKILL.md) | index a local folder of documents with llavRAG, search it, read the evidence passages (probabilities, sources, `--log-states`), choose k; fully local | Python 3.12 (`uv tool install --python 3.12 llavrag`), about 17 GB of disk (the two models are a 16 GB download); an Apple Silicon Mac or an NVIDIA GPU (verified: M5 Max 128 GB, RTX 3060 12 GB) |
 
 ```
 skills/                      (in the llavRAG repository, github.com/llavlab/llavrag)
@@ -47,7 +47,7 @@ add the body of `SKILL.md` to the agent's instructions file and keep the `script
 
 ## Setup
 
-`uv tool install llavrag` (or `pip install llavrag` with Python 3.11-3.13), `llavrag doctor` to check the machine,
+`uv tool install --python 3.12 llavrag`, `llavrag doctor` to check the machine,
 then `llavrag demo` or `llavrag download` once (a 16 GB download). Nothing leaves the machine unless you point
 `--judge` at a judge endpoint of your own. Search takes about 13 s per question (median) on an Apple M5 Max, measured
 with the reference implementation of the same core, not the package (see the llavRAG README, "Hardware and speed"), and about a

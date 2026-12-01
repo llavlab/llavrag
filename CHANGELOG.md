@@ -2,7 +2,7 @@
 
 All notable changes to llavRAG local. Dates are in UTC+8.
 
-## [0.3.0] - unreleased
+## [0.3.0] - 2026-11-30
 
 First public release, together with the paper "llavRAG: Evidence-Conditioned Multi-Hop Retrieval with an Open 4B
 Decision Model" (llavRAG v0.3.1, DOI 10.5281/zenodo.24687037).
