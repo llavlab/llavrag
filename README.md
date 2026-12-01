@@ -29,10 +29,10 @@ and editors, or an Agent Skill.
 
 ## Get started in minutes
 
-The first run takes about 6 minutes on a fast connection, almost all of it the one-time 16 GB model download. We
-measured it on an Apple M5 Max (128 GB) with a 55 MB/s connection: install 3-21 s, model download about 5 minutes,
-`llavrag demo` 7-12 s. At 10 MB/s the download alone takes about 27 minutes. After the first run, the demo takes
-seconds.
+The first run takes about 7 minutes on a fast connection, most of it the one-time model download. We measured it on
+an Apple M5 Max (128 GB): install about 2 s with a warm uv cache, about 1.5 minutes cold; the one-time model download
+(about 16 GB) is separate, about 5 minutes at 55 MB/s; `llavrag demo` 7-12 s. At 10 MB/s the download alone takes
+about 27 minutes. After the first run, the demo takes seconds.
 
 <a id="install-with-your-agent-recommended"></a>
 
@@ -371,7 +371,7 @@ usable on its own.
 
 | | what it is | status |
 |---|---|---|
-| [**llav**](https://github.com/llavlab/llav) | Decision models: they read a situation and return decisions, not prose, with a probability for each question, so software can act, apply its own thresholds or route uncertain cases to a person. The open llav 4B is llavRAG's evidence judge. | llav 4B: open weights on [Hugging Face](https://huggingface.co/llavapp/llav-4b), Apache-2.0. llav Pro, our flagship decision model, as a managed API: coming soon |
+| [**llav**](https://github.com/llavlab/llav) | Decision models: they read a situation and return decisions, not prose, with a probability for each question, so software can act, apply its own thresholds or route uncertain cases to a person. The open llav 4B is llavRAG's evidence judge. | llav 4B: open weights on [Hugging Face](https://huggingface.co/llavapp/llav-4b), Apache-2.0. llav Pro, our flagship decision model (managed API): coming soon, waitlist at [llav.app](https://llav.app) |
 | **llavRAG** | Open-source evidence retrieval that follows the evidence over rounds, in which every relevance judgment is a llav decision you can audit, on your own machine. | this repository, Apache-2.0 |
 | **llav-memory** | Open-source long-term memory for agents. It remembers each user, updates and forgets, truly deletes on request, and runs locally. | Coming soon in December |
 | **llachat** | The personal agent we are building on llav, llavRAG and llav-memory. | invite-only test, [llachat.com](https://llachat.com) |
