@@ -4,7 +4,7 @@ description: Search a local folder of documents (PDF, Word, Markdown, HTML, text
 license: Apache-2.0
 compatibility: Python 3.11-3.13 and about 17 GB of disk for two local models (a 16 GB download). Apple Silicon (MLX) or an NVIDIA GPU (CUDA); verified on an Apple M5 Max 128 GB and an NVIDIA RTX 3060 12 GB. The CPU backend is for tiny tests only.
 metadata:
-  version: "0.3.0"
+  version: "0.3.1"
   author: "LLav Lab"
 ---
 

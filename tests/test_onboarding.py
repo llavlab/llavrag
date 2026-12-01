@@ -76,6 +76,8 @@ def _models_present(tmp_path, monkeypatch):
         d = tmp_path / k
         d.mkdir()
         (d / "config.json").write_text("{}")
+        if k == "judge":
+            (d / "calib.json").write_text("{}")
         monkeypatch.setenv(env, str(d))
 
 
@@ -481,3 +483,28 @@ def test_pilot_input_errors(tmp_path):
         load_questions(str(bad))
     assert file_match("/a/docs/hr/policy.md", "hr/policy.md") and file_match("/a/docs/hr/policy.md", "policy.md")
     assert file_match("/a/docs/hr/Policy.MD", "./hr/policy.md") and not file_match("/a/docs/hr/policy.md", "r/policy.md")
+
+
+def test_doctor_warns_loudly_without_calib(tmp_path, monkeypatch):
+    from llavrag import doctor
+    _models_present(tmp_path, monkeypatch)
+    (tmp_path / "judge" / "calib.json").unlink()
+    _fake_machine(monkeypatch)
+    st = {c["name"]: c for c in doctor.collect(network=False)["checks"]}
+    assert st["calibration"]["status"] == "warn" and "no Platt mapping" in st["calibration"]["detail"]
+    assert "llavrag download judge" in st["calibration"]["fix"]
+
+
+def test_judge_engine_prints_calib_warning(tmp_path, monkeypatch, capsys):
+    from llavrag import judge
+    class Fake:
+        def __init__(self, *a, **k):
+            self.tok, self.label = None, "fake"
+    monkeypatch.setattr(judge, "MLXBackend", Fake)
+    monkeypatch.setattr(judge, "TorchBackend", Fake)
+    e = judge.JudgeEngine(tmp_path, "cpu")
+    assert e.calib is None and e.calib_missing.endswith("calib.json")
+    assert "llavrag WARNING" in capsys.readouterr().err
+    (tmp_path / "calib.json").write_text(json.dumps({"rounds": [1.0, 0.0]}))
+    e = judge.JudgeEngine(tmp_path, "cpu")
+    assert e.calib and e.calib_missing is None and "WARNING" not in capsys.readouterr().err

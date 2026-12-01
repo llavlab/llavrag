@@ -1,7 +1,7 @@
 {
   "name": "llav-skills",
   "displayName": "llav Skills",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Agent Skill for llavRAG: local evidence search over a folder of documents",
   "author": {
     "name": "LLav Lab",

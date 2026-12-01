@@ -266,6 +266,12 @@ class TorchBackend:
 # ------------------------------------------------------------------------------------------- engine
 
 
+def calib_missing_message(path) -> str:
+    return (f"llavrag WARNING: {path} not found. The judge's probabilities are raw (no Platt mapping), so search results "
+            f"and p values differ from the published configuration. Fix: `llavrag download judge` (adds the pinned calib.json), "
+            f"or copy calib.json next to the judge weights.")
+
+
 class JudgeEngine:
     """Loads the judge once; `handle(state, questions)` answers one decision request (dict of candidate questions).
     Every model call runs on one worker thread (MLX streams are per thread; also serialises the accelerator)."""
@@ -277,6 +283,10 @@ class JudgeEngine:
         self.max_len, self.prefix_cache = max_len, prefix_cache
         calib = Path(calib) if calib else self.path / "calib.json"
         self.calib = json.loads(calib.read_text()) if calib and calib.exists() else None
+        self.calib_missing = None if self.calib else str(calib)
+        if self.calib_missing:                   # loud: results would differ from the published configuration
+            import sys
+            print(calib_missing_message(calib), file=sys.stderr, flush=True)
         self.batch = batch or 8
         self.exec = ThreadPoolExecutor(1, thread_name_prefix="llavrag-judge")
         self.lock = threading.Lock()

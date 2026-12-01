@@ -333,6 +333,12 @@ def collect(device: str | None = None, network: bool = True, speed: bool = True)
         checks.append(_check("models", "todo", "; ".join(parts), hint))
     else:
         checks.append(_check("models", "ok", "; ".join(parts)))
+    jm = models["judge"]
+    if jm["present"] and not (Path(jm["path"]) / "calib.json").exists():
+        checks.append(_check("calibration", "warn",
+                             f"no calib.json next to the judge weights in {_short(jm['path'])}: probabilities would be "
+                             f"raw (no Platt mapping) and results would differ from the published configuration",
+                             "llavrag download judge   (adds the pinned calib.json), or copy calib.json into that folder"))
 
     net, mbps = None, None
     if network:

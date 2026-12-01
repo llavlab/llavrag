@@ -2,6 +2,20 @@
 
 All notable changes to llavRAG local. Dates are in UTC+8.
 
+## [0.3.1] - 2026-12-02
+
+### Changed
+- **A missing `calib.json` is now reported loudly.** Before, if the folder holding the judge's weights had no
+  `calib.json` (for example a hand-copied folder or `LLAVRAG_JUDGE_PATH` pointing at bare weights), the judge silently
+  used raw probabilities without its Platt mapping, so results differed from the published configuration without any notice. Now:
+  - loading the judge prints a `llavrag WARNING` line naming the missing file and the fix;
+  - `llavrag doctor` shows a `calibration` warning with the fix (`llavrag download judge`, or copy `calib.json` next to
+    the weights).
+- Search results with the shipped weights are unchanged: the pinned download always includes `calib.json`.
+
+### Not changed
+- The retrieval core, the judge weights, the embedder, the index format and every published number are unchanged.
+
 ## [0.3.0] - 2026-11-30
 
 First public release, together with the paper "llavRAG: Evidence-Conditioned Multi-Hop Retrieval with an Open 4B

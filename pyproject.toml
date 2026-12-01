@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "llavrag"
-version = "0.3.0"
+version = "0.3.1"
 description = "llavRAG local: self-hosted multi-hop document search. A 4B evidence judge scores every candidate over three evidence-conditioned retrieval rounds (BM25 + dense). CLI, Python API and MCP server"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"

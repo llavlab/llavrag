@@ -6,7 +6,7 @@ that follow the evidence found so far (keyword + dense retrieval; retrieval core
     s = Searcher.open("default")
     print(s.search("Who approves travel for the team that runs Project Kestrel?", top_k=5)["results"][0])
 """
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 __all__ = ["Searcher", "build_index", "__version__"]
 
