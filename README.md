@@ -354,7 +354,7 @@ usable on its own.
 
 | | what it is | status |
 |---|---|---|
-| [**llav**](https://github.com/llavlab/llav) | Decision models. Every question gets a probability, so software acts only when it is confident. The open llav 4B is llavRAG's evidence judge. | llav 4B: open weights on [Hugging Face](https://huggingface.co/llavapp/llav-4b), Apache-2.0. llav Pro, our larger decision model as a managed service: coming soon |
+| [**llav**](https://github.com/llavlab/llav) | Decision models: they read a situation and return decisions, not prose, with a probability for each question, so software can act, apply its own thresholds or route uncertain cases to a person. The open llav 4B is llavRAG's evidence judge. | llav 4B: open weights on [Hugging Face](https://huggingface.co/llavapp/llav-4b), Apache-2.0. llav Pro, our flagship decision model, as a managed API: coming soon |
 | **llavRAG** | Open-source evidence retrieval that follows the evidence over rounds, in which every relevance judgment is a llav decision you can audit, on your own machine. | this repository, Apache-2.0 |
 | **llav-memory** | Open-source long-term memory for agents. It remembers each user, updates and forgets, truly deletes on request, and runs locally. | Coming soon in December |
 | **llachat** | The personal agent we are building on llav, llavRAG and llav-memory. | invite-only test, [llachat.com](https://llachat.com) |
