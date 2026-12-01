@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/llavlab/llavrag"><img src="https://raw.githubusercontent.com/llavlab/llavrag/main/docs/assets/banner.png" alt="llavRAG by LLav Lab: retrieval that follows the evidence. Multi-hop search over your own documents, with every step an auditable llav decision." width="100%"></a>
+  <a href="https://github.com/llavlab/llavrag"><img src="https://raw.githubusercontent.com/llavlab/llavrag/main/docs/assets/banner.png" alt="llavRAG by LLav Lab: retrieval that follows the evidence. Multi-hop search over your own documents, each passage judged by llav with a probability you can audit." width="100%"></a>
 </p>
 
 <p align="center">

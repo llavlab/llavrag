@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 480" width="1280" height="480" role="img" aria-labelledby="t d">
   <title id="t">llavRAG: retrieval that follows the evidence</title>
-  <desc id="d">llavRAG by LLav Lab, open source under Apache-2.0. Multi-hop search over your own documents, with every step an auditable llav decision. Three documents are linked by the evidence chain of one question: projects.txt (p 0.979), org-chart.docx (p 0.476) and travel-policy.md (p 0.879).</desc>
+  <desc id="d">llavRAG by LLav Lab, open source under Apache-2.0. Multi-hop search over your own documents, each passage judged by llav with a probability you can audit. Three documents are linked by the evidence chain of one question: projects.txt (p 0.979), org-chart.docx (p 0.476) and travel-policy.md (p 0.879).</desc>
   <style>
     .serif { font-family: Georgia, 'Times New Roman', Times, serif; }
     .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif; }
@@ -11,8 +11,9 @@
   <text x="58" y="206" class="serif" font-size="112" letter-spacing="-2.5" fill="#141311">llavRAG</text>
   <text x="64" y="274" class="serif" font-size="42" letter-spacing="-0.6" fill="#141311">Retrieval that follows</text>
   <text x="64" y="326" class="serif" font-size="42" letter-spacing="-0.6" font-style="italic" fill="#D43A12">the evidence.</text>
-  <text x="64" y="388" class="sans" font-size="22" fill="#4A4845">Multi-hop search over your own documents,</text>
-  <text x="64" y="418" class="sans" font-size="22" fill="#4A4845">with every step an auditable llav decision.</text>
+  <text x="64" y="380" class="sans" font-size="22" fill="#4A4845">Multi-hop search over your own documents,</text>
+  <text x="64" y="410" class="sans" font-size="22" fill="#4A4845">each passage judged by llav</text>
+  <text x="64" y="440" class="sans" font-size="22" fill="#4A4845">with a probability you can audit.</text>
   <path d="M 736 142 C 946 142, 860 260, 1060 260" fill="none" stroke="#D43A12" stroke-width="2.5"/>
   <path d="M 1060 260 C 980 410, 970 418, 760 418" fill="none" stroke="#D43A12" stroke-width="2.5"/>
   <rect x="616" y="50" width="292" height="168" rx="12" fill="#FFFFFF" stroke="#DAD7CE"/>
